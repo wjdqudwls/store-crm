@@ -122,3 +122,11 @@ export function resetPassword(accountId, password) {
   }
   return fakeResponse(null, 300)
 }
+
+/** 데모에서는 QR 이미지를 만들지 않는다 (서버가 ZXing으로 만든다) */
+export function getStoreQr() {
+  return fakeResponse(null)
+}
+export function getStaffQr() {
+  return fakeResponse(null)
+}

@@ -1,19 +1,24 @@
 <script setup>
 import { showReference } from '@/config/reference'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import SalesHistory from '@/components/sale/SalesHistory.vue'
 import {
   createAccount,
   deactivateAccount,
+  getStaffQr,
   getStore,
   getStoreAccounts,
+  getStoreQr,
   handoverCandidates,
   resetPassword,
 } from '@/api/stores'
 import { getDayCloses, reopenDay } from '@/api/sales'
 import { dateTimeLabel } from '@/features/customer/customerDetail'
+import { isFake } from '@/api/mode'
+import { apiMessage } from '@/utils/apiMessage'
+import { saveBlob } from '@/utils/saveBlob'
 
 /**
  * 매장 상세 `/hq/stores/{storeId}?tab=` (05 SCR-08, W10). 탭: 판매 내역 · 하루 마감 · 직원 · 매장 계정.
@@ -160,13 +165,40 @@ async function savePw() {
   }
 }
 
+// ---- QR 받기: 서버가 만든 PNG를 보여 주고 내려받는다 (REG-03) ----
 const qrOpen = ref(false)
-const qrUrl = ref('')
-function openQr(a) {
-  const code = store.value.code
-  qrUrl.value = `${location.origin}${import.meta.env.BASE_URL}join?store=${code}${a?.staffCode ? `&staff=${a.staffCode}` : ''}`
-  qrOpen.value = true
+const qr = ref(null) // { title, fileName, url(데모에서 보여 줄 주소), image, blob, error }
+let qrSeq = 0
+function dropQr() {
+  qrSeq += 1
+  if (qr.value?.image) URL.revokeObjectURL(qr.value.image)
+  qr.value = null
 }
+async function openQr(a) {
+  dropQr()
+  const seq = qrSeq
+  const code = store.value.code
+  const staff = a?.staffCode
+  qr.value = {
+    title: a ? `${a.name} QR` : `${store.value.name} 매장 QR`,
+    fileName: `qr-${code}${staff ? `-${staff}` : ''}.png`,
+    url: `${location.origin}${import.meta.env.BASE_URL}join?store=${code}${staff ? `&staff=${staff}` : ''}`,
+    image: null,
+    blob: null,
+    error: '',
+  }
+  qrOpen.value = true
+  try {
+    const blob = await (a ? getStaffQr(a.id) : getStoreQr(storeId.value))
+    // 그 사이 닫았거나 다른 QR을 열었으면 버린다
+    if (seq !== qrSeq || !blob) return
+    qr.value.blob = blob
+    qr.value.image = URL.createObjectURL(blob)
+  } catch (e) {
+    if (seq === qrSeq) qr.value.error = apiMessage(e, 'QR을 받지 못했습니다. 다시 눌러 주세요')
+  }
+}
+onBeforeUnmount(dropQr)
 </script>
 
 <template>
@@ -373,11 +405,30 @@ function openQr(a) {
     </el-dialog>
 
     <!-- QR -->
-    <el-dialog v-model="qrOpen" title="QR 받기" width="min(420px, 94vw)" align-center>
-      <p class="draft-note">
-        초안: QR 이미지는 백엔드(ZXing, B1-4)에서 만듭니다. 지금은 주소만 보여 줍니다.
-      </p>
-      <p class="st__qr">{{ qrUrl }}</p>
+    <el-dialog
+      v-model="qrOpen"
+      :title="qr?.title ?? 'QR 받기'"
+      width="min(420px, 94vw)"
+      align-center
+      @closed="dropQr"
+    >
+      <template v-if="qr">
+        <p v-if="qr.error" class="field-error">{{ qr.error }}</p>
+        <template v-else-if="isFake">
+          <p class="muted">
+            데모에서는 QR 이미지를 만들지 않습니다. 담기는 주소는 아래와 같습니다.
+          </p>
+          <p class="st__qr">{{ qr.url }}</p>
+        </template>
+        <el-skeleton v-else-if="!qr.image" animated :rows="4" />
+        <img v-else class="st__qrimg" :src="qr.image" :alt="`${qr.title} 이미지`" />
+      </template>
+      <template #footer>
+        <el-button @click="qrOpen = false">닫기</el-button>
+        <el-button type="primary" :disabled="!qr?.blob" @click="saveBlob(qr.blob, qr.fileName)">
+          내려받기
+        </el-button>
+      </template>
     </el-dialog>
   </div>
 </template>
@@ -420,6 +471,12 @@ function openQr(a) {
 }
 .st__acc {
   margin-bottom: 16px;
+}
+.st__qrimg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
 }
 .st__qr {
   word-break: break-all;

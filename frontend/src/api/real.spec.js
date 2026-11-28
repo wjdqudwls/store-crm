@@ -203,6 +203,14 @@ describe('실서버 연결: 매장·직원 목록 (03 3.7)', () => {
   })
   afterEach(() => vi.unstubAllEnvs())
 
+  it('should_QR_이미지를_blob으로_받음_when_본사_QR_받기', async () => {
+    const api = await import('./stores')
+    await api.getStoreQr(2)
+    expect(http.get).toHaveBeenLastCalledWith('/stores/2/qr', { responseType: 'blob' })
+    await api.getStaffQr(7)
+    expect(http.get).toHaveBeenLastCalledWith('/staff/7/qr', { responseType: 'blob' })
+  })
+
   it('should_GET_stores와_stores_id_staff_when_본사_화면', async () => {
     const api = await import('./stores')
     await api.getStores()
