@@ -148,6 +148,29 @@ class ExchangeIntegrationTest {
     }
 
     @Test
+    @DisplayName("전부 교환한 뒤 교환 영수증을 정정해도(그 정정본을 또 정정해도) 원 구매의 할 일이 그대로 열려 있다 (BR-14)")
+    void should_keepFollowUps_whenCorrectingExchangeSale() throws Exception {
+        long customerId = customer("010-0000-8004");
+        long[] sale = kit.createSale(null, "gn01-senior", "원래 상품", 1, 10000, customerId);
+        JsonNode res = exchangeOk(sale[0], body(sale[1], 1, 1, 12000));
+        publishAll();
+        long current = res.get("newSale").get("id").asLong();
+
+        for (int i = 0; i < 2; i++) {
+            String correction = "{\"staffId\":%d,\"customerId\":%d,\"lines\":[{\"productName\":\"새 상품\",\"itemType\":\"ACC\",\"size\":\"FREE\",\"qty\":1,\"lineAmount\":%d}]}"
+                    .formatted(kit.staffId("gn01-junior"), customerId, 12000 + i);
+            current = kit.mapper.readTree(kit.send(kit.as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                            .put("/api/v1/sales/" + current).header("Idempotency-Key", SalesTestKit.newKey())
+                            .contentType(MediaType.APPLICATION_JSON).content(correction), null))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+            publishAll();
+
+            assertThat(count("SELECT COUNT(*) FROM follow_up_task WHERE status = 'OPEN' AND sale_id = ?", sale[0])).isEqualTo(3);
+            assertThat(count("SELECT COUNT(*) FROM follow_up_task")).isEqualTo(3);
+        }
+    }
+
+    @Test
     @DisplayName("교환한 상품을 다시 교환해도 처음 판매를 잇고, 그 구매 건을 전부 반품하면 할 일이 취소된다")
     void should_keepRoot_whenExchangedAgain_andCancelWhenAllReturned() throws Exception {
         long customerId = customer("010-0000-8002");

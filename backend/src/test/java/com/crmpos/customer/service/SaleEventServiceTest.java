@@ -121,7 +121,7 @@ class SaleEventServiceTest {
     void should_throw_when_returnedLineMissing() {
         given(purchaseRepository.findBySaleLineId(9L)).willReturn(Optional.empty());
         SaleReturnedEvent event = new SaleReturnedEvent(AT, 100L, 1L, "RETURN", 5L,
-                List.of(new SaleReturnedEvent.Line(9L, 1, 100L)));
+                List.of(new SaleReturnedEvent.Line(9L, 1, 100L)), null);
 
         assertThatThrownBy(() -> service.handleReturned("e5", "SALE_RETURNED", event))
                 .isInstanceOf(IllegalStateException.class);

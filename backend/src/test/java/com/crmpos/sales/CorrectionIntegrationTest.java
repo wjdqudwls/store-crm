@@ -282,7 +282,8 @@ class CorrectionIntegrationTest {
                 .andReturn().getResponse().getContentAsString()).get("id").asLong();
         assertThat(jdbc.queryForObject("SELECT recorded_by FROM sale WHERE id = ?", Long.class, newId))
                 .isEqualTo(kit.staffId("hq"));
-        assertThat(jdbc.queryForObject("SELECT DATE(sold_at) < CURDATE() FROM sale WHERE id = ?", Boolean.class, newId)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT DATE(sold_at) FROM sale WHERE id = ?", java.sql.Date.class, newId).toLocalDate())
+                .isEqualTo(java.time.LocalDate.now(com.crmpos.common.web.KstTime.ZONE).minusDays(1)); // DB의 CURDATE(UTC)를 쓰지 않는다
     }
 
     @Test
