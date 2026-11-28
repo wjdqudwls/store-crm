@@ -1,6 +1,7 @@
 package com.crmpos.sales.service;
 
 import com.crmpos.sales.domain.OutboxEvent;
+import com.crmpos.sales.domain.ReturnKind;
 import com.crmpos.sales.domain.Sale;
 import com.crmpos.sales.domain.SaleEventType;
 import com.crmpos.sales.domain.SaleReturn;
@@ -48,7 +49,9 @@ public class SaleEventFactory {
                 .toList();
         SaleReturnedPayload payload = new SaleReturnedPayload(eventId, SaleEventType.SALE_RETURNED.name(), 1,
                 DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(KstTime.toOffset(saleReturn.getReturnedAt())),
-                sale.getId(), saleReturn.getId(), saleReturn.getKind().name(), sale.getCustomerId(), lines);
+                sale.getId(), saleReturn.getId(), saleReturn.getKind().name(), sale.getCustomerId(), lines,
+                saleReturn.getNewSale() == null || saleReturn.getKind() != ReturnKind.VOID ? null
+                        : saleReturn.getNewSale().getCustomerId());
         return OutboxEvent.pending(eventId, SaleEventType.SALE_RETURNED, sale.getRootSale().getId(),
                 objectMapper.writeValueAsString(payload), now);
     }

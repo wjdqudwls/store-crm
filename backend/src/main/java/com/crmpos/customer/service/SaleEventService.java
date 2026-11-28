@@ -101,8 +101,9 @@ public class SaleEventService {
         }
         refreshVisits(event.customerId());
         purchaseRepository.flush();
-        // 교환은 새 상품이 같은 구매 건에 이어서 들어오므로(다음 이벤트) 지금 비어 보여도 할 일을 취소하지 않는다 (BR-14)
-        if (!RETURN_KIND_EXCHANGE.equals(event.kind())) {
+        // 교환과 같은 고객의 정정은 새 상품이 같은 구매 건에 이어서 들어오므로(다음 이벤트) 지금 비어 보여도 할 일을 취소하지 않는다 (BR-14)
+        boolean replacedForSameCustomer = voided && event.customerId().equals(event.replacementCustomerId());
+        if (!RETURN_KIND_EXCHANGE.equals(event.kind()) && !replacedForSameCustomer) {
             followUpPlanService.onPurchaseGroupsReduced(event.customerId(), groups);
         }
     }

@@ -35,7 +35,7 @@ public class FollowUpPlanService {
     private final CustomerPurchaseRepository purchaseRepository;
 
     /**
-     * 회원 판매 하나로 단계별 할 일을 만든다. 교환은 만들지 않는다. 그 구매가 고객의 가장 최근 구매일 때만 만들고,
+     * 회원 판매 하나로 단계별 할 일을 만든다. 교환과 교환에서 온 판매의 정정은 만들지 않는다. 그 구매가 고객의 가장 최근 구매일 때만 만들고,
      * 같은 고객의 이전 열린 판매 할 일은 대체(REPLACED)한다. 정정이면 만기일이 이미 지난 단계는 만들지 않는다.
      * 메모에서 만든 방문 예약·재연락(VISIT·RECALL)은 새 구매로 닫지 않는다.
      *
@@ -45,6 +45,11 @@ public class FollowUpPlanService {
     public void onSaleCompleted(Customer customer, SaleCompletedEvent event, LocalDateTime soldAt,
             LocalDateTime countedAt, LocalDateTime lastVisitAt) {
         if ("EXCHANGE".equals(event.kind())) {
+            return;
+        }
+        // 교환으로 받은 판매(와 그 정정본)의 정정은 새 구매가 아니다: 원 구매의 할 일을 그대로 둔다 (2026-11-29 사용자 결정).
+        // 처음 판매의 정정은 판매 시각을 그대로 쓰므로 실적 시각(처음 판매 시각)과 같고, 교환에서 온 판매는 다르다.
+        if ("CORRECTION".equals(event.kind()) && !soldAt.equals(countedAt)) {
             return;
         }
         if (!FollowUpPlanner.isLatestPurchase(countedAt, lastVisitAt)) {
