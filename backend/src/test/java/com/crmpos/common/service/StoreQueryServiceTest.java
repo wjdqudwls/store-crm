@@ -114,9 +114,25 @@ class StoreQueryServiceTest {
     }
 
     @Test
-    @DisplayName("직원·키오스크 계정은 403, 없는 매장은 본사에게 404")
+    @DisplayName("직원 계정은 자기 매장의 활성 직원 목록을 읽는다 (알림 받을 직원 고르기)")
+    void should_listOwnStoreStaff_when_employee() {
+        given(storeRepository.existsById(1L)).willReturn(true);
+        given(staffRepository.findByStoreIdAndActiveTrueAndRoleInOrderByIdAsc(any(), any()))
+                .willReturn(List.of(mock(Staff.class)));
+
+        for (StaffRole role : new StaffRole[] {StaffRole.MANAGER, StaffRole.SENIOR, StaffRole.JUNIOR, StaffRole.STAFF}) {
+            assertThat(service.listStaff(1L, new CurrentAccount(17L, role, 1L))).as(role.name()).hasSize(1);
+        }
+        verify(staffRepository, never()).findByStoreIdOrderByIdAsc(any());
+    }
+
+    @Test
+    @DisplayName("직원의 다른 매장·키오스크 계정은 403, 없는 매장은 본사에게 404")
     void should_forbidStaffRoles_and404_when_missingStore() {
-        assertThatThrownBy(() -> service.listStaff(1L, new CurrentAccount(17L, StaffRole.SENIOR, 1L)))
+        assertThatThrownBy(() -> service.listStaff(2L, new CurrentAccount(17L, StaffRole.SENIOR, 1L)))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.ACCESS_DENIED);
+        assertThatThrownBy(() -> service.listStaff(1L, new CurrentAccount(18L, StaffRole.KIOSK, 1L)))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode()).isEqualTo(ErrorCode.ACCESS_DENIED);
         given(storeRepository.existsById(999L)).willReturn(false);

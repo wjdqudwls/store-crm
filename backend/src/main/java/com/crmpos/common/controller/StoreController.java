@@ -30,7 +30,7 @@ public class StoreController {
         return service.getStore(storeId, account);
     }
 
-    @Operation(summary = "매장의 계정 목록", description = "본사는 그 매장의 모든 계정, 매장 계정은 자기 매장의 활성 직원만(판매 사원 고르기용). 다른 매장 403, 없는 매장 STORE_NOT_FOUND 404.")
+    @Operation(summary = "매장의 계정 목록", description = "본사는 그 매장의 모든 계정, 매장 계정·직원 계정은 자기 매장의 활성 직원만(판매 사원·알림 받을 직원 고르기용). 다른 매장·키오스크 403, 없는 매장 STORE_NOT_FOUND 404.")
     @GetMapping("/stores/{storeId}/staff")
     public List<StaffItem> staff(CurrentAccount account, @PathVariable Long storeId) {
         return service.listStaff(storeId, account);
