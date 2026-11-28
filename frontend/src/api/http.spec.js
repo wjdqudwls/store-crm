@@ -181,3 +181,22 @@ describe('로그인 토큰 붙이기와 401 갱신 (F13, 03 3.1)', () => {
     expect(sent).toHaveLength(2)
   })
 })
+
+describe('파일(blob) 요청의 오류', () => {
+  it('should_본문의_code와_message를_읽음_when_blob으로_받은_오류', async () => {
+    const adapter = (config) =>
+      Promise.reject({
+        config,
+        response: {
+          status: 404,
+          data: new Blob([
+            JSON.stringify({ code: 'STAFF_NOT_FOUND', message: '직원이 없습니다.' }),
+          ]),
+        },
+      })
+    await expect(http.get('/staff/1/qr', { responseType: 'blob', adapter })).rejects.toMatchObject({
+      status: 404,
+      body: { code: 'STAFF_NOT_FOUND', message: '직원이 없습니다.' },
+    })
+  })
+})

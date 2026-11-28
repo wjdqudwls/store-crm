@@ -27,6 +27,17 @@ export function toApiError(err) {
   }
 }
 
+/** 파일을 blob으로 받는 요청은 오류 본문도 Blob으로 온다. JSON으로 읽어 code·message를 살린다 */
+async function readBlobError(err) {
+  const data = err?.response?.data
+  if (!(data instanceof Blob)) return
+  try {
+    err.response.data = JSON.parse(await data.text())
+  } catch {
+    err.response.data = {}
+  }
+}
+
 const isAuthUrl = (url = '') => /\/auth\/(login|refresh)$/.test(url)
 
 http.interceptors.request.use((config) => {
@@ -64,6 +75,7 @@ const RETRY_CODES = ['AUTH_TOKEN_EXPIRED', 'AUTH_TOKEN_INVALID']
 http.interceptors.response.use(
   (res) => res.data, // 성공 응답은 감싸지 않고 리소스 그대로 (03 1장)
   async (err) => {
+    await readBlobError(err)
     const status = err?.response?.status
     const code = err?.response?.data?.code
     const config = err?.config

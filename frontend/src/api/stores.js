@@ -18,6 +18,16 @@ export const getStore = (id) =>
 export const getStoreAccounts = (storeId) =>
   fake ? fake().then((m) => m.getStoreAccounts(storeId)) : http.get(`/stores/${storeId}/staff`)
 
+/** 매장·직원 QR 이미지 PNG Blob (본사만, REG-03). 토큰이 필요해서 img 주소가 아니라 요청으로 받는다. 데모는 null */
+export const getStoreQr = (storeId) =>
+  fake
+    ? fake().then((m) => m.getStoreQr(storeId))
+    : http.get(`/stores/${storeId}/qr`, { responseType: 'blob' })
+export const getStaffQr = (staffId) =>
+  fake
+    ? fake().then((m) => m.getStaffQr(staffId))
+    : http.get(`/staff/${staffId}/qr`, { responseType: 'blob' })
+
 export const createAccount = (...args) =>
   fake ? fake().then((m) => m.createAccount(...args)) : notConnected('createAccount')
 
