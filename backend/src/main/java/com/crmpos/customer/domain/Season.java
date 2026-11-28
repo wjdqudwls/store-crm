@@ -25,11 +25,12 @@ public final class Season {
      * 예: 2026-11-19 10:00 → 2026-06-01 00:00, 2026-05-31 23:59:59.999999 → 2025-06-01 00:00.
      */
     public static LocalDateTime startOf(LocalDateTime at) {
-        throw new UnsupportedOperationException("B3-2: 직접 구현");
+        int year = at.getMonthValue() >= 6 ? at.getYear() : at.getYear() - 1;
+        return LocalDateTime.of(year, 6, 1, 0, 0);
     }
 
     /** 그 시각이 속한 시즌이 끝나는 시각(다음 해 6월 1일 0시, 이 시각은 포함하지 않는다). */
     public static LocalDateTime endOf(LocalDateTime at) {
-        throw new UnsupportedOperationException("B3-2: 직접 구현");
+        return startOf(at).plusYears(1);
     }
 }
