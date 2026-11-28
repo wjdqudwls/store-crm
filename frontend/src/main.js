@@ -25,6 +25,8 @@ import App from './App.vue'
 import router from './router'
 import { setAuthLostHandler } from './api/http'
 import { useSessionStore } from './stores/session'
+import { isFake } from './api/mode'
+import { registerServiceWorker } from './pwa/register'
 
 const app = createApp(App)
 
@@ -39,3 +41,4 @@ setAuthLostHandler(() => {
 })
 
 app.mount('#app')
+registerServiceWorker(router, { fake: isFake, base: import.meta.env.BASE_URL })
