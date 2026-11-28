@@ -62,6 +62,21 @@ class StoreStaffListIntegrationTest {
     }
 
     @Test
+    @DisplayName("직원 계정도 자기 매장의 활성 직원 목록을 받고, 다른 매장은 403이다")
+    void should_listOwnStoreStaff_when_employee() throws Exception {
+        String junior = TestAuth.bearer(account("gn01-junior"));
+        mockMvc.perform(get("/api/v1/stores/" + gangnamId() + "/staff").header(HttpHeaders.AUTHORIZATION, junior))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.loginId=='gn01-senior')].role").value("SENIOR"))
+                .andExpect(jsonPath("$[?(@.role=='STORE')]").isEmpty())
+                .andExpect(jsonPath("$[?(@.role=='KIOSK')]").isEmpty());
+        long other = jdbc.queryForObject("SELECT id FROM store WHERE code <> 'GN01' LIMIT 1", Long.class);
+        mockMvc.perform(get("/api/v1/stores/" + other + "/staff").header(HttpHeaders.AUTHORIZATION, junior))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        mockMvc.perform(get("/api/v1/stores/" + gangnamId()).header(HttpHeaders.AUTHORIZATION, junior))
+                .andExpect(status().isForbidden()); // 매장 상세는 그대로 본사·매장 계정만
+    }
+
+    @Test
     @DisplayName("본사는 매장의 모든 계정을 받는다: 매장 계정도 보인다")
     void should_listAllAccounts_when_hq() throws Exception {
         mockMvc.perform(get("/api/v1/stores/" + gangnamId() + "/staff").header(HttpHeaders.AUTHORIZATION, TestAuth.bearer(account("hq"))))

@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 매장·계정 목록 조회 (ADM-01·03, 03-api.md 3.7). 판매 데이터는 읽지 않는다 (순환 방지, 03 3.7).
- * 매장 목록은 본사만, 계정 목록은 본사(모든 계정)와 자기 매장의 매장 계정(활성 직원만)이 본다.
+ * 매장 목록은 본사만, 계정 목록은 본사(모든 계정)와 자기 매장의 매장 계정·직원 계정(활성 직원만)이 본다.
  */
 @Service
 @RequiredArgsConstructor
@@ -56,10 +56,14 @@ public class StoreQueryService {
         return StoreItem.from(store, (int) staffRepository.countByStoreIdAndActiveTrueAndRoleIn(storeId, STAFF_ROLES));
     }
 
-    /** 권한 → 매장 존재 순서로 검사한다: 다른 매장은 있는지 없는지 알려 주지 않고 403. */
+    /**
+     * 권한 → 매장 존재 순서로 검사한다: 다른 매장은 있는지 없는지 알려 주지 않고 403. 직원 개인 계정도 자기 매장의
+     * 활성 직원을 읽는다 (예약 메모의 '알림 받을 직원' 고르기, 2026-11-13 사용자 결정). 읽기만이고 키오스크는 안 된다.
+     */
     public List<StaffItem> listStaff(Long storeId, CurrentAccount account) {
-        account.requireRole(StaffRole.HQ, StaffRole.STORE);
-        if (account.role() == StaffRole.STORE && !storeId.equals(account.storeId())) {
+        account.requireRole(StaffRole.HQ, StaffRole.STORE, StaffRole.MANAGER, StaffRole.SENIOR, StaffRole.JUNIOR,
+                StaffRole.STAFF);
+        if (account.role() != StaffRole.HQ && !storeId.equals(account.storeId())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         if (!storeRepository.existsById(storeId)) {
