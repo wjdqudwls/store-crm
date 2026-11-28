@@ -44,6 +44,9 @@ function choose(p) {
 const colors = computed(() =>
   product.value ? [...new Set(product.value.skus.map((s) => s.color))] : [],
 )
+/** 색상 없는 상품은 색상을 고르지 않고 바로 사이즈를 고른다 (색상 값은 null) */
+const hasColors = computed(() => colors.value.some((c) => c !== null))
+const colorReady = computed(() => !!product.value && (!hasColors.value || color.value !== null))
 const sizes = computed(() =>
   product.value ? product.value.skus.filter((s) => s.color === color.value).map((s) => s.size) : [],
 )
@@ -195,14 +198,19 @@ function addDirect() {
         <div class="ft-inline">
           <el-select
             v-model="color"
-            placeholder="색상"
-            :disabled="!product"
+            :placeholder="product && !hasColors ? '색상 없음' : '색상'"
+            :disabled="!product || !hasColors"
             class="prow__select"
             @change="size = null"
           >
-            <el-option v-for="c in colors" :key="c" :label="c" :value="c" />
+            <el-option v-for="c in colors.filter(Boolean)" :key="c" :label="c" :value="c" />
           </el-select>
-          <el-select v-model="size" placeholder="사이즈" :disabled="!color" class="prow__select">
+          <el-select
+            v-model="size"
+            placeholder="사이즈"
+            :disabled="!colorReady"
+            class="prow__select"
+          >
             <el-option
               v-for="sz in sizes"
               :key="sz"
@@ -324,7 +332,7 @@ function addDirect() {
           <span class="picker__price">{{ formatWon(product.listPrice) }}</span>
           <el-button link @click="product = null">다시 찾기</el-button>
         </div>
-        <div class="picker__row">
+        <div v-if="hasColors" class="picker__row">
           <span class="picker__label">색상</span>
           <div class="picker__chips">
             <el-button
@@ -340,7 +348,7 @@ function addDirect() {
         <div class="picker__row">
           <span class="picker__label">사이즈</span>
           <div class="picker__chips">
-            <span v-if="!color" class="picker__hint">색상을 먼저 고르세요</span>
+            <span v-if="!colorReady" class="picker__hint">색상을 먼저 고르세요</span>
             <el-button
               v-for="s in sizes"
               :key="s"

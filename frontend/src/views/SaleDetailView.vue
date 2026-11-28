@@ -10,7 +10,7 @@ import { getSale, returnSale, voidSale } from '@/api/sales'
 import { useSaleChangeRules } from '@/composables/useSaleChangeRules'
 import { useSessionStore } from '@/stores/session'
 import { dateTimeLabel } from '@/features/customer/customerDetail'
-import { leftQty, refundTotal } from '@/features/sale/returnAmount'
+import { leftQty, previewRefund } from '@/features/sale/returnAmount'
 import { formatWon, sizeLabel } from '@/utils/format'
 
 /**
@@ -81,7 +81,7 @@ function openReturn() {
   returnError.value = ''
   returnOpen.value = true
 }
-const refundPreview = computed(() => refundTotal(sale.value?.lines ?? [], returnQty.value))
+const refundPreview = computed(() => previewRefund(sale.value?.lines ?? [], returnQty.value))
 async function saveReturn() {
   const lines = Object.entries(returnQty.value)
     .filter(([, q]) => q > 0)
