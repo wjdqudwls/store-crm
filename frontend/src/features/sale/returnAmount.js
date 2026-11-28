@@ -34,6 +34,18 @@ export function refundTotal(lines, qtyByLineId) {
 }
 
 /**
+ * 반품 창의 환불 예상. 저장 뒤 판매를 다시 읽으면 고른 수량이 남은 수량보다 클 수 있어 남은 만큼만 센다.
+ * @param {SaleLine[]} lines
+ * @param {Record<number, number>} qtyByLineId
+ */
+export function previewRefund(lines, qtyByLineId) {
+  return lines.reduce(
+    (sum, l) => sum + refundAmount(l, Math.min(qtyByLineId[l.lineId] ?? 0, leftQty(l))),
+    0,
+  )
+}
+
+/**
  * 교환 차액. 새 상품 합계 − 반품 금액이 양수면 추가 결제, 음수면 차액 환불 (03 4.8 `extraPaid`).
  * @param {number} returned 반품 금액
  * @param {number} newTotal 새 상품 합계

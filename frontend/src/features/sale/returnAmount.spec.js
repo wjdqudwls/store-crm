@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { exchangeDiff, leftAmount, leftQty, refundAmount, refundTotal } from './returnAmount'
+import {
+  exchangeDiff,
+  leftAmount,
+  leftQty,
+  previewRefund,
+  refundAmount,
+  refundTotal,
+} from './returnAmount'
 
 const line = (qty, lineAmount, returnedQty = 0, returnedAmount = 0) => ({
   lineId: 1,
@@ -65,5 +72,12 @@ describe('교환 차액 (SAL-06)', () => {
 
   it('같으면 차액 없음', () => {
     expect(exchangeDiff(500000, 500000)).toEqual({ kind: 'EVEN', amount: 0 })
+  })
+})
+
+describe('반품 창의 환불 예상', () => {
+  it('should_남은_수량까지만_셈_when_반품_뒤_판매를_다시_읽어도_고른_수량이_남아_있음', () => {
+    expect(previewRefund([line(1, 100, 1, 100)], { 1: 1 })).toBe(0)
+    expect(previewRefund([line(3, 300, 2, 200)], { 1: 3 })).toBe(100)
   })
 })

@@ -12,12 +12,15 @@ export function useSaleShortcuts({ confirmOpen, onSave, onRequest, blocked = () 
     if (blocked()) return
     if (confirmOpen.value && e.key === 'Enter' && !e.isComposing) {
       e.preventDefault()
+      e.stopPropagation()
       onSave()
     } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault()
+      e.stopPropagation()
       onRequest()
     }
   }
-  onMounted(() => window.addEventListener('keydown', onKeydown))
-  onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+  // 고르기 칸(el-select)이 Enter를 먼저 가져가지 않게 캡처 단계에서 받는다
+  onMounted(() => window.addEventListener('keydown', onKeydown, true))
+  onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
 }
