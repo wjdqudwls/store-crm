@@ -32,8 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 모듈을 넘는 흐름 하나를 로그인부터 마감까지 실제 DB로 돌린다 (wbs 12-5). 판매 → outbox 발행 → 고객 구매 이력·후속 연락,
  * 메모의 방문 예약 → 9시 알림, 반품·교환·정정의 반영, 마감 잠금. 가상 데이터이고 끝나면 지운다.
  *
- * <p>등급(B3-3: 판매 즉시 승급, 반품 재계산)은 아직 없어 이 시나리오에서 뺀다. 만들면 판매·반품 뒤 등급 확인을 더한다.
- * 퇴사 이관(B4-6)은 만들지 않기로 했다.
+ * <p>등급은 판매로 승급하고 반품으로 줄면 다시 맞춘다(B3-3). 퇴사 이관(B4-6)은 만들지 않기로 했다.
  */
 @IntegrationTest
 @AutoConfigureMockMvc
@@ -53,13 +52,13 @@ class EndToEndScenarioTest {
     @BeforeEach
     @AfterEach
     void cleanUp() {
-        for (String table : List.of("outbox_event", "processed_event", "staff_notification", "follow_up_task",
+        for (String table : List.of("outbox_event", "processed_event", "grade_history", "staff_notification", "follow_up_task",
                 "consult_note", "customer_purchase", "sale_return_line", "sale_return", "sale_line")) {
             jdbc.update("DELETE FROM " + table);
         }
         jdbc.update("UPDATE sale SET root_sale_id = NULL, origin_sale_id = NULL");
         for (String table : List.of("sale", "receipt_sequence", "store_day_close", "customer_member",
-                "customer_summary", "customer")) {
+                "grade_history", "customer_summary", "customer")) {
             jdbc.update("DELETE FROM " + table);
         }
     }
@@ -117,6 +116,10 @@ class EndToEndScenarioTest {
         return count("SELECT COALESCE(SUM(qty - returned_qty), 0) FROM customer_purchase WHERE customer_id = ?", customerId);
     }
 
+    private String grade(long customerId, String token) throws Exception {
+        return call(get("/api/v1/customers/" + customerId), token, 200).get("grade").get("current").asString();
+    }
+
     @Test
     @DisplayName("로그인 → 고객 등록 → 판매 → 발행 → 구매 이력·할 일 3개 → 예약 메모 → 9시 알림 → 반품·교환·정정 → 마감 뒤 409")
     void should_runWholeFlow_acrossModules() throws Exception {
@@ -135,7 +138,7 @@ class EndToEndScenarioTest {
         // 3. 판매: 두 줄(니트 2개, 머플러 1개)
         JsonNode sale = call(keyed("/api/v1/sales", """
                 {"sellerStaffId":%d,"customerId":%d,"memo":"가상 구매 메모","lines":[
-                 {"productName":"니트","itemType":"TOP","target":"WOMEN","size":"M","qty":2,"lineAmount":200000},
+                 {"productName":"니트","itemType":"TOP","target":"WOMEN","size":"M","qty":2,"lineAmount":1000000},
                  {"productName":"머플러","itemType":"ACC","size":"FREE","qty":1,"lineAmount":50000}]}"""
                 .formatted(juniorId, customerId)), store, 201);
         long saleId = sale.get("id").asLong();
@@ -149,6 +152,7 @@ class EndToEndScenarioTest {
         assertThat(followUpStatuses(customerId, store)).containsExactly("OPEN", "OPEN", "OPEN");
         assertThat(count("SELECT COUNT(*) FROM follow_up_task WHERE staff_id = ?", seniorId)).isEqualTo(3);
         assertThat(call(get("/api/v1/customers/" + customerId), store, 200).get("stats").get("lastVisitAt").isNull()).isFalse();
+        assertThat(grade(customerId, store)).isEqualTo("D"); // 105만원 1건: 금액 10 + 티켓 10 = 20점
 
         // 5. 방문 예약 메모(내일) → 6. 9시 알림을 직접 부른다. 담당 직원 알림함에 "내일 … 방문 예정"
         LocalDate today = LocalDate.now(KstTime.ZONE);
@@ -167,10 +171,11 @@ class EndToEndScenarioTest {
         // 7. 일부 반품: 니트 1개 → 환불 10만, 할 일은 그대로
         JsonNode returned = call(keyed("/api/v1/sales/" + saleId + "/returns",
                 "{\"staffId\":%d,\"lines\":[{\"lineId\":%d,\"qty\":1}]}".formatted(juniorId, knitLine)), store, 201);
-        assertThat(returned.toString()).contains("100000");
+        assertThat(returned.toString()).contains("500000");
         publishAll();
         assertThat(netQty(customerId)).isEqualTo(2);
         assertThat(followUpStatuses(customerId, store)).containsExactly("OPEN", "OPEN", "OPEN");
+        assertThat(grade(customerId, store)).isEqualTo("NORMAL"); // 55만원이 남아 승급 취소
 
         // 8. 교환: 머플러 → 가방(차액 추가 결제). 티켓은 늘지 않고 할 일도 그대로 (BR-17·14)
         JsonNode exchange = call(keyed("/api/v1/sales/" + saleId + "/exchanges", """
