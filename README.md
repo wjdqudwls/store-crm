@@ -2,15 +2,76 @@
 
 패션 오프라인 매장용 클라이언텔링 CRM. 판매를 기록하는 순간 고객관리가 시작되고, 언제 누구에게 연락할지 알려 준다. POS·ERP 옆에 붙어 상담 기록·콜리스트·고객 등급·후속 연락을 제공한다.
 
-> 서비스 이름: CRM pos · 1인 포트폴리오 프로젝트, 마감 2026-12-09 · 상태는 아래 "진행 상황" (2026-11-19 기준)
+> 서비스 이름: CRM pos · 1인 포트폴리오 프로젝트, 마감 2026-12-09 · 상태는 아래 "진행 상황" (2026-11-29 기준)
+
+## 링크
+
+| 무엇 | 주소 | 비고 |
+| --- | --- | --- |
+| 실서버 | 준비 중 | Oracle 무료 VM 배포 뒤 |
+| 화면 데모 (가짜 데이터) | 준비 중 | GitHub Pages, 서버 없이 화면만 |
+
+## 화면 소개
+
+모두 **가짜 데이터 데모 모드**에서 찍은 화면이다. 이름·번호는 가상이다. 화면의 "데모 계정" 선택 칸과 안내 상자는 데모에만 있다.
+
+**판매 기록 (PC)** — 구매·환불·교환을 고르고, 고객의 등급과 할인 대상을 보며 저장한다.
+
+<img src="assets/readme/02-sale-record-pc.png" alt="판매 기록 화면" width="100%">
+
+**고객 상세** — 구매이력(반품·착용자 표시), 메모, 후속 연락, 가족, 등급 근거. PC와 폰.
+
+<img src="assets/readme/04-customer-detail-pc.png" alt="고객 상세 PC 화면" width="100%">
+
+**폰 화면** — 오늘 할 일, 고객 상세
+
+<img src="assets/readme/03-today-phone.png" alt="폰 오늘 할 일 화면" width="32%"> <img src="assets/readme/05-customer-detail-phone.png" alt="폰 고객 상세 화면" width="32%">
+
+**콜리스트** — 조건에 맞는 고객을 마지막 방문이 오래된 순으로 보고 연락 결과를 남긴다.
+
+<img src="assets/readme/06-call-list-pc.png" alt="콜리스트 화면" width="100%">
+
+**판매 내역과 하루 마감**
+
+<img src="assets/readme/07-sales-closed-pc.png" alt="마감한 판매 내역 화면" width="100%">
+
+**본사 매장 목록**
+
+<img src="assets/readme/08-hq-stores-pc.png" alt="본사 매장 목록 화면" width="100%">
+
+**로그인**
+
+<img src="assets/readme/01-login-pc.png" alt="로그인 화면" width="60%">
+
+## 기능
+
+| 구분 | 기능 |
+| --- | --- |
+| 판매 | 판매 기록(등록 상품·직접 입력, 착용자), 반품, 교환, 정정, 기록 취소, 하루 마감·다시 열기, 판매 내역 |
+| 고객 | 직원 등록과 QR·키오스크 등록, 중복 확인, 검색·상세·수정, 구매이력, 가족 구성원, 상담 메모 |
+| 연락 | 후속 연락 할 일(방문 예약·재연락 포함), 콜리스트, 직원 알림함, 아침 9시 알림, 직원별 알림 설정 |
+| 상품 | 등록·조회, 엑셀 폼 내려받기·올리기 (상품 등록은 선택 기능) |
+| 본사 | 매장 목록·매장 상세 요약 |
+| 계정 | JWT 로그인, 역할별 접근, 비밀번호 변경, 로그인 실패 잠금 |
+
+**아직 안 된 것**: 등급 상태 반영과 화면 연결(계산기는 만들었고, 위 화면의 등급 점수는 가짜 데이터다), 폰 푸시를 받는 화면 연결(서버 전송은 만들었고 알림함에는 쌓인다), 서버 배포.
+**이번 범위에서 뺀 것**: 정기 등급 산정, 직원 관리·퇴사 이관, 매니저 승격(DB 제약 확인 테스트만).
 
 ## 진행 상황
 
-| 영역 | 된 것 | 다음 |
+| 영역 | 된 것 | 남은 것 |
 | --- | --- | --- |
-| 화면 (`frontend/`) | 화면 초안 F2~F13을 가짜 데이터로 모두 만듦, 공통 에러 띠(F12) | 실제 API 연결 |
-| 백엔드 (`backend/`) | 뼈대·CI, 물리 스키마(B0-5), 공통 응답·에러(B0-2), 현재 계정 자리·테스트 기반·기본 데이터(B0-6) | B1 상품·고객 |
-| 배포 | Dockerfile(K1), k3s 매니페스트 초안(K3), 화면 데모 Pages 워크플로(공개 전) | Oracle VM·k3s 설치(K2), 배포 확인 |
+| 화면 (`frontend/`) | 판매·고객·가족·후속 연락·콜리스트·알림·상품·매장·로그인·키오스크를 실제 API에 연결 | 등급·폰 푸시 연결, 화면 통합 확인 |
+| 백엔드 (`backend/`) | 상품·고객·판매(반품·교환·정정·마감)·이벤트 연동·메모·후속 연락·콜리스트·알림함·웹 푸시 전송·등급 계산기·로그인 | 등급 상태 바꾸기 |
+| 배포 | Dockerfile, k3s 매니페스트, Jenkinsfile, 백업 CronJob | Oracle VM·k3s 설치, 배포 확인 |
+
+## 성능 (가상 더미 데이터, 2026-11-23)
+
+고객 5,000명·판매 20,000건에서 노트북 한 대로 잰 값이다 (한 번에 요청 하나, 100회). 자세한 표는 로컬 문서에 있다 (`docs/performance.md`, 레포에는 올리지 않는다).
+
+- 고객 검색(이름) p95 12.4ms (기준 200ms 이하), 고객 상세 p95 9.2ms
+- 판매 기록 → 고객 쪽 반영 p95 1.8초 (기준 5초 이내)
+- 콜리스트 p95 43.8ms(기본값). 정기 산정·퇴사 이관은 이번 범위에서 빼서 재지 않았다. 배포 서버(Oracle VM)에서는 다시 잴 예정이다
 
 ## 실행 방법
 
@@ -40,7 +101,56 @@ Oracle Cloud 무료 VM 1대에 k3s(가벼운 쿠버네티스) 단일 노드를 �
 
 ## 시스템 아키텍처
 
-(시스템 아키텍처 그림은 로컬 문서에 있다: `docs/images/architecture.png`. 레포에는 올리지 않는다.) 자세한 설명은 `docs/04-architecture.md`.
+```mermaid
+flowchart LR
+  subgraph 화면["화면 (Vue 3, 서버가 정적 파일로 같이 내보냄)"]
+    PC["PC 판매 기록·고객"]
+    PHONE["폰 오늘 할 일·알림"]
+  end
+  subgraph 서버["Spring Boot 앱 (모듈러 모놀리스)"]
+    SALES["sales<br/>판매·반품·마감"]
+    CUST["customer<br/>고객·등급·후속 연락"]
+    PROD["product<br/>상품"]
+    COMMON["common<br/>인증·에러·공통"]
+    OUTBOX[("outbox 이벤트")]
+  end
+  DB[("MariaDB 11")]
+  PC --> SALES
+  PC --> CUST
+  PHONE --> CUST
+  SALES --> OUTBOX
+  OUTBOX -->|"1초마다 발행"| CUST
+  SALES -. "api로 읽기" .-> PROD
+  SALES --> DB
+  CUST --> DB
+  PROD --> DB
+```
+
+배포는 Oracle Cloud 무료 VM의 k3s 한 대다.
+
+```mermaid
+flowchart LR
+  USER["브라우저·폰"] -->|HTTPS| TRAEFIK["Traefik Ingress"]
+  subgraph VM["Oracle 무료 VM (k3s 단일 노드)"]
+    TRAEFIK --> APP["app (Deployment)"]
+    APP --> MARIA[("MariaDB (StatefulSet + PVC)")]
+    BACKUP["백업 CronJob"] --> MARIA
+    JENKINS["Jenkins (호스트 Docker)"] -->|롤아웃| APP
+  end
+  GH["GitHub PR 검사 (Actions)"] --> MAIN["main 합침"]
+  MAIN --> JENKINS
+  JENKINS --> HUB["Docker Hub"]
+```
+
+모듈 사이는 FK 없이 ID만 들고, 다른 모듈의 데이터는 그 모듈의 `api`로만 읽는다. 바꾸는 일은 outbox 이벤트로 한다 (ADR-002·012). 더 자세한 설명은 로컬 문서 `docs/04-architecture.md`에 있다.
+
+## 개발 방식: AI 에이전트 협업
+
+AI 에이전트를 만든 것이 아니라, **AI 에이전트 팀을 운영하며** 개발했다 (Claude Code 멀티 세션, 오케스트레이터–워커 구조).
+
+- 구성: 총괄 1 + 분야 워커(백엔드·화면·배포·문서), 필요하면 하위 세션. 세션 7개 (대화가 커지면 새 세션으로 교체), 머지한 PR 74개(2026-11-29 기준), 화면–서버 통합 확인 2회
+- 직접 설계한 규칙: 역할·폴더(worktree) 분리, 받아 쓰는 쪽이 하는 연결 검토, 사람 승인(커밋·업무 규칙·새 의존성·보안)
+- 비용 관리: 3줄 보고, 세션 교체, 모델 나눠 쓰기(총괄 Opus, 작업 Sonnet)
 
 ## 문서 (읽는 순서 = 만드는 순서)
 
