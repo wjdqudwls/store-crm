@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -32,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
+
+    @Value("${crm.push.vapid-public-key:}")
+    private String vapidPublicKey;
 
     private final StaffNotificationRepository notificationRepository;
     private final PushSubscriptionRepository subscriptionRepository;
@@ -72,6 +76,12 @@ public class NotificationService {
         Staff staff = staffRepository.findById(account.id()).orElseThrow(() -> new BusinessException(ErrorCode.AUTH_TOKEN_INVALID));
         staff.changeNotifyTiming(timing);
         return new NotificationSettingsResponse(staff.getNotifyTiming(), subscriptionRepository.existsByStaffId(account.id()));
+    }
+
+    /** 웹 푸시 구독에 쓰는 VAPID 공개키. 서버에 키가 없으면 null이라 화면은 푸시를 켤 수 없다고 알린다 (CAL-08). */
+    public String pushPublicKey(CurrentAccount account) {
+        requireEmployee(account);
+        return vapidPublicKey == null || vapidPublicKey.isBlank() ? null : vapidPublicKey.trim();
     }
 
     /** 이 브라우저의 구독을 저장한다. 같은 주소가 이미 있으면 주인과 키를 새 값으로 바꾼다. */

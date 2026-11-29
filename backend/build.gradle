@@ -36,6 +36,11 @@ dependencies {
     implementation 'com.google.zxing:javase:3.5.3'
     // 상품 엑셀 폼과 올리기 (ADR-015, B1-2)
     implementation 'org.apache.poi:poi-ooxml:5.4.1'
+    // 직원 폰 웹 푸시 전송 (ADR-035·041, B4-9). 낡은 bcprov-jdk15on 대신 jdk18on을 쓴다
+    implementation('nl.martijndwars:web-push:5.1.1') {
+        exclude group: 'org.bouncycastle'
+    }
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
     annotationProcessor 'org.projectlombok:lombok'

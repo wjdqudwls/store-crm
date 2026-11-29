@@ -266,4 +266,22 @@ class NotificationIntegrationTest {
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM staff_notification WHERE ref_id = 8", Integer.class)).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("웹 푸시 공개키: 직원은 {publicKey}(키가 없으면 null), 매장 계정은 403")
+    void should_returnPushPublicKey() throws Exception {
+        api("gn01-junior", get("/api/v1/me/push-public-key")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicKey").value(org.hamcrest.Matchers.nullValue()));
+        api("store-gn01", get("/api/v1/me/push-public-key")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("푸시 주소는 https 도메인만 받는다 (서버가 아무 주소로나 보내지 않게)")
+    void should_rejectNonHttpsEndpoint() throws Exception {
+        for (String endpoint : new String[] {"http://push.example/abc", "https://localhost/abc", "https://127.0.0.1/abc",
+                "https://10.0.0.5/abc"}) {
+            api("gn01-junior", post("/api/v1/me/push-subscriptions").contentType(MediaType.APPLICATION_JSON)
+                    .content(SUB.replace("https://push.example/abc", endpoint))).andExpect(status().isBadRequest());
+        }
+    }
 }

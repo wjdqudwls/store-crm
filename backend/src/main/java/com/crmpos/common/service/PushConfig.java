@@ -13,7 +13,11 @@ public class PushConfig {
 
     @Bean
     PushSender pushSender(@Value("${crm.push.vapid-public-key:}") String publicKey,
-            @Value("${crm.push.vapid-private-key:}") String privateKey) {
-        return new NoPushSender();
+            @Value("${crm.push.vapid-private-key:}") String privateKey,
+            @Value("${crm.push.vapid-subject:mailto:admin@example.com}") String subject) {
+        if (publicKey.isBlank() || privateKey.isBlank()) {
+            return new NoPushSender();
+        }
+        return new WebPushSender(publicKey.trim(), privateKey.trim(), subject);
     }
 }
