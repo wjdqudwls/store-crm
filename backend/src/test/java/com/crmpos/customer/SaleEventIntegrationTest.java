@@ -70,6 +70,7 @@ class SaleEventIntegrationTest {
         jdbc.update("DELETE FROM consult_note");
         jdbc.update("DELETE FROM customer_purchase");
         jdbc.update("DELETE FROM customer_member");
+        jdbc.update("DELETE FROM grade_history");
         jdbc.update("DELETE FROM customer_summary");
         jdbc.update("DELETE FROM customer");
     }

@@ -45,4 +45,24 @@ public class GradeRule {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private GradeCode gradeCode;
+
+    /** 금액·티켓 구간 한 줄: minValue 이상이면 score. */
+    public static GradeRule band(GradePolicy policy, GradeRuleKind kind, long minValue, int score) {
+        GradeRule rule = new GradeRule();
+        rule.policy = policy;
+        rule.kind = kind;
+        rule.minValue = minValue;
+        rule.score = score;
+        return rule;
+    }
+
+    /** 등급 컷 한 줄: 합계 점수가 minScore 이상이면 그 등급. */
+    public static GradeRule cut(GradePolicy policy, GradeCode grade, int minScore) {
+        GradeRule rule = new GradeRule();
+        rule.policy = policy;
+        rule.kind = GradeRuleKind.GRADE;
+        rule.minValue = minScore;
+        rule.gradeCode = grade;
+        return rule;
+    }
 }

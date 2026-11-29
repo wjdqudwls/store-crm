@@ -16,7 +16,9 @@ import com.crmpos.customer.repository.CustomerSummaryRepository;
 import com.crmpos.customer.repository.ProcessedEventRepository;
 import com.crmpos.customer.repository.VisitRange;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p>같은 이벤트가 두 번 와도 결과는 한 번이다(processed_event, NFR-03). 구매 건 = 처음 판매(rootSaleId)이고,
  * 교환·정정 라인의 실적 시각은 그 구매 건의 처음 판매 시각이다 (BR-02·17, ADR-022).
- * 등급·실적·후속 연락은 이 서비스가 하지 않는다(B3-3·B4-3). 개인정보(메모·이름)는 로그에 남기지 않는다.
+ * 등급·실적은 {@link GradeStateService}, 후속 연락은 {@link FollowUpPlanService}에 맡긴다. 개인정보(메모·이름)는 로그에 남기지 않는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,6 +48,7 @@ public class SaleEventService {
     private final CustomerPurchaseRepository purchaseRepository;
     private final ConsultNoteRepository noteRepository;
     private final FollowUpPlanService followUpPlanService;
+    private final GradeStateService gradeStateService;
 
     @Transactional
     public void handleCompleted(String eventId, String eventType, SaleCompletedEvent event) {
@@ -79,6 +82,9 @@ public class SaleEventService {
                     .forEach(note -> note.moveTo(customer, event.saleId()));
         }
         VisitRange visits = refreshVisits(customer.getId());
+        // 일반 판매는 올리기만 하고(즉시 승급), 교환·정정은 줄어들 수 있어 반품처럼 다시 맞춘다 (BR-05)
+        gradeStateService.refresh(customer, KIND_NORMAL.equals(event.kind())
+                ? GradeStateService.Change.PURCHASE : GradeStateService.Change.REDUCTION, List.of(countedAt));
         followUpPlanService.onSaleCompleted(customer, event, soldAt, countedAt, visits.last());
     }
 
@@ -92,18 +98,22 @@ public class SaleEventService {
         }
         boolean voided = RETURN_KIND_VOID.equals(event.kind());
         Set<Long> groups = new LinkedHashSet<>();
+        List<LocalDateTime> countedAts = new ArrayList<>();
         for (SaleReturnedEvent.Line line : event.lines()) {
             CustomerPurchase purchase = purchaseRepository.findBySaleLineId(line.saleLineId())
                     .orElseThrow(() -> new IllegalStateException(
                             "반품한 구매 기록이 없다 saleLineId=" + line.saleLineId()));
             purchase.applyReturn(line.qty(), line.amount(), voided);
             groups.add(purchase.getPurchaseGroupId());
+            countedAts.add(purchase.getCountedAt());
         }
         refreshVisits(event.customerId());
         purchaseRepository.flush();
         // 교환과 같은 고객의 정정은 새 상품이 같은 구매 건에 이어서 들어오므로(다음 이벤트) 지금 비어 보여도 할 일을 취소하지 않는다 (BR-14)
         boolean replacedForSameCustomer = voided && event.customerId().equals(event.replacementCustomerId());
         if (!RETURN_KIND_EXCHANGE.equals(event.kind()) && !replacedForSameCustomer) {
+            // 교환·같은 고객 정정은 이어지는 판매 이벤트에서 등급을 맞춘다 (중간 상태로 내렸다 올리지 않는다)
+            gradeStateService.refresh(findCustomer(event.customerId()), GradeStateService.Change.REDUCTION, countedAts);
             followUpPlanService.onPurchaseGroupsReduced(event.customerId(), groups);
         }
     }

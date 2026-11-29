@@ -13,6 +13,9 @@ public interface CustomerPurchaseRepository extends JpaRepository<CustomerPurcha
 
     Optional<CustomerPurchase> findBySaleLineId(Long saleLineId);
 
+    /** 한 고객의 모든 구매 줄 (등급 실적 계산). */
+    List<CustomerPurchase> findByCustomerId(Long customerId);
+
     /** 같은 구매 건(처음 판매)의 가장 이른 실적 시각. 교환·정정이 처음 판매 시각을 물려받는 데 쓴다. */
     @Query("select min(p.countedAt) from CustomerPurchase p where p.purchaseGroupId = :groupId")
     Optional<LocalDateTime> findCountedAtOfGroup(@Param("groupId") Long groupId);

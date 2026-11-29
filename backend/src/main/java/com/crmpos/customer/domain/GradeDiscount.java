@@ -36,4 +36,11 @@ public class GradeDiscount {
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+
+    /** 할인율을 바꾼다. 바로 적용된다 (ADR-027). */
+    public void change(int rate, Long updatedBy, LocalDateTime now) {
+        this.rate = rate;
+        this.updatedBy = updatedBy;
+        this.updatedAt = now;
+    }
 }

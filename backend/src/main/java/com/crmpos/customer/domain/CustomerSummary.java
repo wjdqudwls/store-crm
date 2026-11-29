@@ -93,4 +93,28 @@ public class CustomerSummary {
         this.firstVisitAt = firstVisitAt;
         this.lastVisitAt = lastVisitAt;
     }
+
+    /** 구매 기록에서 다시 계산한 이번 시즌 실적과 누적 금액을 담는다 (GRD-01·03). 적용 등급은 {@link #applyCurrentGrade}가 바꾼다. */
+    public void updatePerformance(GradeResult season, int seasonQty, long lifetimeAmount, int policyVersion,
+            LocalDateTime now) {
+        this.seasonTicketCount = season.ticketCount();
+        this.seasonQty = seasonQty;
+        this.seasonNetAmount = season.netAmount();
+        this.lifetimeAmount = lifetimeAmount;
+        this.ticketScore = season.ticketScore();
+        this.amountScore = season.amountScore();
+        this.totalScore = season.totalScore();
+        this.computedGrade = season.grade();
+        this.policyVersion = policyVersion;
+        this.calculatedAt = now;
+    }
+
+    public void applyCurrentGrade(GradeCode grade) {
+        this.currentGrade = grade;
+    }
+
+    /** 정기 산정(6월 임시 재계산 포함)의 결과 (BR-05). */
+    public void confirm(GradeCode grade) {
+        this.confirmedGrade = grade;
+    }
 }

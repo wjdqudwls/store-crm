@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface GradeRuleRepository extends JpaRepository<GradeRule, Long> {
 
     List<GradeRule> findByPolicyIdAndKind(Long policyId, GradeRuleKind kind);
+
+    List<GradeRule> findByPolicyIdOrderByMinValueAsc(Long policyId);
 }

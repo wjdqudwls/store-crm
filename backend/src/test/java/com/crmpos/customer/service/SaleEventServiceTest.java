@@ -42,6 +42,9 @@ import org.mockito.quality.Strictness;
 class SaleEventServiceTest {
 
     @Mock
+    GradeStateService gradeStateService;
+
+    @Mock
     ProcessedEventRepository processedEventRepository;
     @Mock
     CustomerRepository customerRepository;
