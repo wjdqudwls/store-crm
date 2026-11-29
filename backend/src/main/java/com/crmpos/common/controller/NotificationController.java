@@ -53,6 +53,12 @@ public class NotificationController {
         return service.changeTiming(account, request.timing());
     }
 
+    @Operation(summary = "웹 푸시 공개키", description = "직원 개인 계정만. 브라우저 구독에 쓰는 VAPID 공개키 {publicKey}. 서버에 키가 없으면 null(푸시 꺼짐).")
+    @GetMapping("/me/push-public-key")
+    public PushPublicKeyResponse pushPublicKey(CurrentAccount account) {
+        return new PushPublicKeyResponse(service.pushPublicKey(account));
+    }
+
     @Operation(summary = "웹 푸시 구독 저장", description = "이 브라우저의 구독(endpoint, keys.p256dh, keys.auth)을 저장한다. 같은 endpoint가 있으면 새 값으로 바꾼다. 성공하면 204.")
     @PostMapping("/me/push-subscriptions")
     @ResponseStatus(HttpStatus.NO_CONTENT)
