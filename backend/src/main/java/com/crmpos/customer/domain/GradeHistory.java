@@ -65,4 +65,21 @@ public class GradeHistory {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    /** 등급 이력 한 줄: 이전·새 등급, 사유, 그때의 시즌과 점수 근거 (GRD-06). */
+    public static GradeHistory of(Customer customer, GradeCode from, GradeCode to, GradeChangeReason reason,
+            String season, GradeResult result, int policyVersion, LocalDateTime now) {
+        GradeHistory history = new GradeHistory();
+        history.customer = customer;
+        history.fromGrade = from;
+        history.toGrade = to;
+        history.reason = reason;
+        history.season = season;
+        history.ticketCount = result.ticketCount();
+        history.netAmount = result.netAmount();
+        history.totalScore = result.totalScore();
+        history.policyVersion = policyVersion;
+        history.createdAt = now;
+        return history;
+    }
 }

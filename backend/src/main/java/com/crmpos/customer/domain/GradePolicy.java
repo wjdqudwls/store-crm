@@ -41,4 +41,15 @@ public class GradePolicy {
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
+
+    /** 새 기준 버전 (GRD-04). 고치지 않고 새로 만든다. */
+    public static GradePolicy create(int version, LocalDate appliesFrom, Long createdBy, LocalDateTime now) {
+        GradePolicy policy = new GradePolicy();
+        policy.version = version;
+        policy.periodMonths = 12;
+        policy.appliesFrom = appliesFrom;
+        policy.createdBy = createdBy;
+        policy.createdAt = now;
+        return policy;
+    }
 }
