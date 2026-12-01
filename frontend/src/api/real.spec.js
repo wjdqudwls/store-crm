@@ -364,3 +364,31 @@ describe('실서버 연결: 상품 엑셀 (03 4.6)', () => {
     expect(http.get).toHaveBeenLastCalledWith('/products/import-template', { responseType: 'blob' })
   })
 })
+
+describe('실서버 연결: 등급 (03 4.12)', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    vi.stubEnv('VITE_API_MODE', 'real')
+    Object.values(http).forEach((f) => f.mockReset().mockResolvedValue({}))
+    http.put = vi.fn().mockResolvedValue({})
+  })
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('should_기준·버전·할인율·이력_주소', async () => {
+    const settings = await import('./settings')
+    const customers = await import('./customers')
+    await settings.getGradePolicy()
+    expect(http.get).toHaveBeenLastCalledWith('/grade-policy')
+    await settings.getGradeVersions()
+    expect(http.get).toHaveBeenLastCalledWith('/grade-policy/versions')
+    const body = { amountRules: [], ticketRules: [], gradeCuts: [] }
+    await settings.createGradePolicy(body)
+    expect(http.post).toHaveBeenLastCalledWith('/grade-policy', body)
+    await settings.saveDiscounts([{ grade: 'A', rate: 5 }])
+    expect(http.put).toHaveBeenLastCalledWith('/grade-discounts', [{ grade: 'A', rate: 5 }])
+    await customers.getGradeHistory(7)
+    expect(http.get).toHaveBeenLastCalledWith('/customers/7/grade-history', {
+      params: { size: 100 },
+    })
+  })
+})

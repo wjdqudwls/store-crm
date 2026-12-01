@@ -7,10 +7,6 @@ import { compareShape, shapes } from './contract.shapes'
  * 알려진 차이는 이유와 함께 아래에 적는다. 새 차이가 생기거나 차이가 사라지면 이 테스트가 깨져서 목록을 고치게 한다.
  */
 const KNOWN = {
-  gradePolicy: {
-    reason: "참고 화면(설정) · '지난 버전' 목록(versions)은 03에 넣지 않기로 했다 (총괄 결정)",
-    diffs: ['extra:versions'],
-  },
   followUpItem: {
     reason: '가짜 할 일에 noteId(연결된 메모)가 있다. 03 항목에는 없고 화면은 noteContent만 쓴다',
     diffs: ['extra:noteId'],

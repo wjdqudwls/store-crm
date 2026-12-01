@@ -14,8 +14,16 @@ export function getGradePolicy() {
     ...current,
     discounts: Object.entries(gradeDiscounts).map(([grade, rate]) => ({ grade, rate })),
     next: next && { version: next.version, appliesFrom: next.appliesFrom },
-    versions: sorted.map((p) => ({ version: p.version, appliesFrom: p.appliesFrom })),
   })
+}
+
+/** GET /grade-policy/versions: 최신순 */
+export function getGradeVersions() {
+  return fakeResponse(
+    [...gradePolicies]
+      .sort((a, b) => b.version - a.version)
+      .map((p) => ({ version: p.version, appliesFrom: p.appliesFrom })),
+  )
 }
 
 const ascending = (list, key) => list.every((r, i) => i === 0 || r[key] > list[i - 1][key])

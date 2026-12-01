@@ -1,4 +1,4 @@
-import { http, notConnected } from './http'
+import { http } from './http'
 import { callListParams } from '@/features/customer/callList'
 
 /**
@@ -30,8 +30,11 @@ export const getPurchases = (id, keyword = '') =>
     ? fake().then((m) => m.getPurchases(id, keyword))
     : http.get(`/customers/${id}/purchases`, { params: { keyword, size: 100 } })
 
-export const getGradeHistory = (...args) =>
-  fake ? fake().then((m) => m.getGradeHistory(...args)) : notConnected('getGradeHistory')
+/** GET /customers/{id}/grade-history (최신순, 03 4.12) */
+export const getGradeHistory = (id) =>
+  fake
+    ? fake().then((m) => m.getGradeHistory(id))
+    : http.get(`/customers/${id}/grade-history`, { params: { size: 100 } })
 
 export const getMembers = (id) =>
   fake ? fake().then((m) => m.getMembers(id)) : http.get(`/customers/${id}/members`)

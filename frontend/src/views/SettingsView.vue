@@ -9,12 +9,13 @@ import {
   createGradePolicy,
   getFollowUpRules,
   getGradePolicy,
+  getGradeVersions,
   runPeriodic,
   saveDiscounts,
   saveFollowUpRules,
 } from '@/api/settings'
 import { useSessionStore } from '@/stores/session'
-import { showReference } from '@/config/reference'
+import { isFake } from '@/api/mode'
 import { clone } from '@/utils/clone'
 import { apiMessage } from '@/utils/apiMessage'
 import { nextJuneFirst } from '@/features/grade/june'
@@ -23,31 +24,37 @@ import { formatWon } from '@/utils/format'
 /**
  * 등급 기준 · 할인율 · 후속 연락 설정 `/settings/grade` (05 SCR-09, GRD-04·05, CAL-07).
  * 본사는 고치고, 매장 계정은 보기만 ("기준 보기"). 등급 코드 5개와 시즌은 바꾸는 칸이 없다 (W11).
+ * 6월에 저장해도 정기 산정을 다시 돌리지 않는다. 정기 산정 탭은 서버에 없어 데모에서만 보인다.
  */
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
-const canEdit = computed(() => session.isHq && showReference)
-// 후속 연락 단계 설정은 서버(PUT /follow-up-rules)가 있어서 실서버에서도 본사가 고친다. 등급·할인율 고치기는 참고 화면
-const canEditRules = computed(() => session.isHq)
+const canEdit = computed(() => session.isHq)
 
 const tabs = computed(() => ({
   grade: '등급 기준',
   discount: '할인율',
   'follow-up': '후속 연락',
-  ...(canEdit.value ? { periodic: '정기 산정' } : {}),
+  ...(canEdit.value && isFake ? { periodic: '정기 산정' } : {}),
 }))
 const tab = computed(() => (tabs.value[route.query.tab] ? route.query.tab : 'grade'))
 const selectTab = (t) => router.replace({ query: { tab: t } })
 
 const policy = ref(null)
 const rules = ref(null)
+const versions = ref([])
 // 등급 기준과 후속 연락 단계는 따로 불러서, 한쪽 API가 아직 없어도 다른 쪽은 열린다
 const policyLoad = useLoadError()
 const rulesLoad = useLoadError()
 const loadPolicy = () =>
   policyLoad.run(async () => {
-    policy.value = await getGradePolicy()
+    // 지난 버전 목록은 본사만 받을 수 있다
+    const [current, list] = await Promise.all([
+      getGradePolicy(),
+      canEdit.value ? getGradeVersions() : [],
+    ])
+    policy.value = current
+    versions.value = list
   })
 const loadRules = () =>
   rulesLoad.run(async () => {
@@ -71,7 +78,7 @@ async function saveEdit() {
   try {
     await ElMessageBox.confirm(
       inJune
-        ? '지금 바로 적용하고 정기 산정을 다시 실행합니다.'
+        ? '오늘부터 바로 적용합니다. 고객 등급은 다음 판매·반품 때 새 기준으로 계산합니다.'
         : `다음 6월 1일(${nextDate})부터 적용됩니다. 시즌 중에는 지금 기준을 그대로 씁니다.`,
       '새 기준 저장',
       { confirmButtonText: '저장', cancelButtonText: '돌아가기' },
@@ -85,7 +92,7 @@ async function saveEdit() {
     ElMessage.success('새 기준을 저장했습니다')
     load()
   } catch (e) {
-    editError.value = e?.body?.message ?? '저장됐는지 확인하지 못했습니다'
+    editError.value = apiMessage(e, '저장됐는지 확인하지 못했습니다')
   }
 }
 
@@ -99,7 +106,7 @@ async function saveDiscount() {
     await saveDiscounts(discountDraft.value)
     discountDraft.value = null
     ElMessage.success('할인율을 저장했습니다. 바로 적용됩니다')
-    loadRules()
+    loadPolicy()
   } catch (e) {
     ElMessage.error(apiMessage(e, '저장됐는지 확인하지 못했습니다'))
   }
@@ -267,9 +274,9 @@ async function run() {
           </template>
           <el-button v-else type="primary" @click="startEdit">새 기준 만들기</el-button>
         </div>
-        <p class="muted">
+        <p v-if="versions.length" class="muted">
           지난 버전:
-          <span v-for="v in policy.versions" :key="v.version"
+          <span v-for="v in versions" :key="v.version"
             >버전 {{ v.version }} ({{ v.appliesFrom }})
           </span>
         </p>
@@ -346,7 +353,7 @@ async function run() {
           </div>
           <el-button size="small" @click="addRule">단계 추가</el-button>
         </div>
-        <div v-if="canEditRules" class="set__actions">
+        <div v-if="canEdit" class="set__actions">
           <template v-if="rulesDraft">
             <el-button @click="rulesDraft = null">돌아가기</el-button>
             <el-button type="primary" @click="saveRules">저장</el-button>

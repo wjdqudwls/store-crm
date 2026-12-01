@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import GradeSummary from './GradeSummary.vue'
+import { getGradeHistory } from '@/api/customers'
 
 vi.mock('@/api/customers', () => ({ getGradeHistory: vi.fn() }))
 
@@ -45,5 +46,22 @@ describe('GradeSummary 확정 근거 (03 4.4)', () => {
     const w = mountWith({ season: '25/26', ticketCount: 2, netAmount: 2500000, totalScore: 40 })
     expect(w.text()).toContain('25/26 시즌')
     expect(w.text()).toContain('티켓 2건')
+  })
+})
+
+describe('GradeSummary 등급 이력', () => {
+  it('should_오류와_다시_시도_when_이력을_못_불러옴', async () => {
+    getGradeHistory.mockRejectedValueOnce({ status: 500, body: { message: '서버 오류' } })
+    getGradeHistory.mockResolvedValueOnce({ content: [] })
+    const w = mountWith(null)
+    await w.find('.gsum__history-btn').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('서버 오류')
+    await w
+      .findAll('button')
+      .find((b) => b.text().includes('다시'))
+      .trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('등급 이력이 없습니다')
   })
 })
