@@ -9,6 +9,7 @@ import { isFake } from '@/api/mode'
 
 /**
  * 로그인 `/login` (05 SCR-10, AUTH-01·03). 실서버는 JWT 로그인, 데모(가짜)는 아이디만 맞으면 들어간다.
+ * 데모에는 비밀번호 없이 들어가는 계정 버튼이 있다 (실서버는 가짜 계정이 없어 버튼도 없다).
  * 같은 아이디를 5번 틀리면 10분 잠긴다(429 AUTH_LOGIN_LOCKED, 03 5장).
  */
 const router = useRouter()
@@ -16,6 +17,20 @@ const session = useSessionStore()
 const form = reactive({ loginId: '', password: '' })
 const error = ref('')
 const loading = ref(false)
+
+const demoRoles = { STORE: '매장 계정', SENIOR: '직원', HQ: '본사' }
+const demoAccounts = session.accounts.filter((a) => a.role in demoRoles)
+const demoIds = session.accounts.map((a) => a.loginId).join(' · ')
+
+function goFirst() {
+  const m = menuFor(session.me.role)
+  router.push((isPhoneNow() ? m.firstPhone : m.firstPc).path)
+}
+
+function enterDemo(account) {
+  session.switchAccount(account.id)
+  goFirst()
+}
 
 async function login() {
   error.value = ''
@@ -32,8 +47,7 @@ async function login() {
   } finally {
     loading.value = false
   }
-  const m = menuFor(session.me.role)
-  router.push((isPhoneNow() ? m.firstPhone : m.firstPc).path)
+  goFirst()
 }
 </script>
 
@@ -55,10 +69,18 @@ async function login() {
       <el-button type="primary" size="large" native-type="submit" :loading="loading"
         >로그인</el-button
       >
-      <p v-if="isFake" class="draft-note">
-        초안(데모): 아이디 gn01 · gn01-jieun · hq-yuna · gn01-kiosk. 비밀번호는 11단계 전까지
-        확인하지 않습니다.
-      </p>
+      <template v-if="isFake">
+        <div class="login__demo" role="group" aria-label="데모 계정으로 들어가기">
+          <p class="login__demo-title">데모 계정으로 들어가기</p>
+          <el-button v-for="a in demoAccounts" :key="a.id" @click="enterDemo(a)">
+            {{ demoRoles[a.role] }}
+          </el-button>
+        </div>
+        <p class="draft-note">
+          데모: 서버 없이 가상 데이터로 보여 줍니다. 아이디 {{ demoIds }}, 비밀번호는 아무 글자나
+          넣으면 됩니다.
+        </p>
+      </template>
     </form>
   </div>
 </template>
@@ -90,5 +112,22 @@ async function login() {
 }
 .login__card .el-button {
   margin-top: 4px;
+}
+.login__demo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.login__demo .el-button + .el-button {
+  margin-left: 0;
+}
+.login__demo-title {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 </style>
