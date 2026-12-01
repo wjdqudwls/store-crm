@@ -7,6 +7,7 @@ import { isFake } from '@/api/mode'
 import { changePassword } from '@/api/auth'
 import { setTokens } from '@/api/tokens'
 import { passwordErrors } from '@/features/auth/passwordError'
+import { dropPushOnLogout } from '@/pwa/push'
 
 /**
  * 비밀번호 바꾸기 `/me/password` (05 SCR-10, AUTH-04). 개인 계정(직원·본사)만.
@@ -51,6 +52,7 @@ async function logoutAll() {
     return
   }
   try {
+    await dropPushOnLogout()
     await session.logoutAll()
   } catch (err) {
     ElMessage.error(err?.body?.message ?? '로그아웃하지 못했습니다. 다시 눌러 주세요')

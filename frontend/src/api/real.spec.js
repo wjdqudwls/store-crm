@@ -311,6 +311,19 @@ describe('실서버 연결: 알림함·알림 설정 (03 3.3, 4.12)', () => {
     await api.saveNotifySetting({ timing: 'BOTH', push: true })
     expect(http.put).toHaveBeenCalledWith('/me/notification-settings', { timing: 'BOTH' })
   })
+
+  it('should_푸시_공개키·구독_저장·삭제_주소', async () => {
+    http.delete = vi.fn().mockResolvedValue({})
+    await api.getPushPublicKey()
+    expect(http.get).toHaveBeenLastCalledWith('/me/push-public-key')
+    const body = { endpoint: 'https://push.example/x', keys: { p256dh: 'p', auth: 'a' } }
+    await api.savePushSubscription(body)
+    expect(http.post).toHaveBeenLastCalledWith('/me/push-subscriptions', body)
+    await api.deletePushSubscription(body.endpoint)
+    expect(http.delete).toHaveBeenLastCalledWith('/me/push-subscriptions', {
+      params: { endpoint: body.endpoint },
+    })
+  })
 })
 
 describe('실서버 연결: QR·키오스크 등록 (03 4.5)', () => {

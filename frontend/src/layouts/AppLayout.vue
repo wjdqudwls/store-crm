@@ -6,6 +6,7 @@ import { useIsPhone } from '@/composables/useIsPhone'
 import { menuFor, accountLabel } from '@/config/menus'
 import DevAccountSwitch from '@/components/DevAccountSwitch.vue'
 import { useNotificationStore } from '@/stores/notifications'
+import { dropPushOnLogout } from '@/pwa/push'
 
 /**
  * PC: 위 막대 한 줄(서비스 이름 · 메뉴 · 계정), 본문 최대 1280px.
@@ -36,10 +37,11 @@ watch(
 
 // 계정 메뉴 (05 1.2, F13 초안): 비밀번호 바꾸기는 개인 계정만
 const router = useRouter()
-function onAccount(cmd) {
+async function onAccount(cmd) {
   if (cmd === 'password') router.push('/me/password')
   else if (cmd === 'notify') router.push('/me/notifications')
   else if (cmd === 'logout') {
+    await dropPushOnLogout()
     session.logout()
     router.push('/login')
   }

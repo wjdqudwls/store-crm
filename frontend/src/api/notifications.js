@@ -21,11 +21,24 @@ export const markRead = (id) =>
 export const getNotifySetting = () =>
   fake ? fake().then((m) => m.getNotifySetting()) : http.get('/me/notification-settings')
 
-/**
- * 알림 시점 저장. 실서버는 `PUT /me/notification-settings { timing }`만 보낸다.
- * 푸시 구독은 별도 API(`POST·DELETE /me/push-subscriptions`)이고 아직 화면에서 연결하지 않는다(서비스 워커·VAPID 키 필요).
- */
+/** 알림 시점 저장. 실서버는 `PUT /me/notification-settings { timing }`만 보낸다 (푸시 구독은 아래 API). */
 export const saveNotifySetting = (body) =>
   fake
     ? fake().then((m) => m.saveNotifySetting(body))
     : http.put('/me/notification-settings', { timing: body.timing })
+
+/** GET /me/push-public-key → { publicKey } (서버에 VAPID 키가 없으면 null) */
+export const getPushPublicKey = () =>
+  fake ? fake().then((m) => m.getPushPublicKey()) : http.get('/me/push-public-key')
+
+/** POST /me/push-subscriptions { endpoint, keys: { p256dh, auth } } — 이 브라우저의 구독 저장 */
+export const savePushSubscription = (body) =>
+  fake
+    ? fake().then((m) => m.savePushSubscription(body))
+    : http.post('/me/push-subscriptions', body)
+
+/** DELETE /me/push-subscriptions?endpoint= — 이 브라우저의 구독 삭제 */
+export const deletePushSubscription = (endpoint) =>
+  fake
+    ? fake().then((m) => m.deletePushSubscription(endpoint))
+    : http.delete('/me/push-subscriptions', { params: { endpoint } })
