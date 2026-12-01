@@ -80,3 +80,14 @@ export function saveNotifySetting(body) {
   notifySettings[me().id] = { ...getSettingSync(), ...body }
   return fakeResponse(notifySettings[me().id], 250)
 }
+
+/** 데모에서는 실제 구독을 만들지 않는다 (화면은 시험 알림만 한다) */
+export function getPushPublicKey() {
+  return fakeResponse({ publicKey: null })
+}
+export function savePushSubscription() {
+  return fakeResponse(null)
+}
+export function deletePushSubscription() {
+  return fakeResponse(null)
+}
