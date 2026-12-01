@@ -7,17 +7,25 @@ import { http, notConnected } from './http'
  */
 const fake = import.meta.env.VITE_API_MODE !== 'real' ? () => import('./fake/settings') : null
 
-export const getGradePolicy = (...args) =>
-  fake ? fake().then((m) => m.getGradePolicy(...args)) : notConnected('getGradePolicy')
+/** GET /grade-policy → 지금 기준·할인율 + 예약된 다음 기준(next) (03 4.12) */
+export const getGradePolicy = () =>
+  fake ? fake().then((m) => m.getGradePolicy()) : http.get('/grade-policy')
 
-export const createGradePolicy = (...args) =>
-  fake ? fake().then((m) => m.createGradePolicy(...args)) : notConnected('createGradePolicy')
+/** GET /grade-policy/versions (본사만) → [{version, appliesFrom}] 최신순 */
+export const getGradeVersions = () =>
+  fake ? fake().then((m) => m.getGradeVersions()) : http.get('/grade-policy/versions')
 
-export const saveDiscounts = (...args) =>
-  fake ? fake().then((m) => m.saveDiscounts(...args)) : notConnected('saveDiscounts')
+/** POST /grade-policy (본사만): { amountRules, ticketRules, gradeCuts } */
+export const createGradePolicy = (body) =>
+  fake ? fake().then((m) => m.createGradePolicy(body)) : http.post('/grade-policy', body)
 
-export const runPeriodic = (...args) =>
-  fake ? fake().then((m) => m.runPeriodic(...args)) : notConnected('runPeriodic')
+/** PUT /grade-discounts (본사만): [{grade, rate}], 바로 적용 */
+export const saveDiscounts = (list) =>
+  fake ? fake().then((m) => m.saveDiscounts(list)) : http.put('/grade-discounts', list)
+
+/** 정기 산정 수동 실행은 서버에 없다 (B3-4 제외). 데모에서만 탭이 보인다 */
+export const runPeriodic = () =>
+  fake ? fake().then((m) => m.runPeriodic()) : notConnected('runPeriodic')
 
 /** GET /follow-up-rules: [{id,name,amount,unit,promotional,enabled}] (03 3.3) */
 export const getFollowUpRules = () =>

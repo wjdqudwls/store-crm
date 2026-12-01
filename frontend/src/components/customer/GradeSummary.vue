@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import GradeBadge from '@/components/GradeBadge.vue'
+import LoadError from '@/components/LoadError.vue'
+import { useLoadError } from '@/composables/useLoadError'
 import { getGradeHistory } from '@/api/customers'
 import {
   dateLabel,
@@ -24,11 +26,14 @@ const notes = computed(() => gradeNotes(g.value))
 
 const history = ref(null)
 const historyOpen = ref(false)
-async function toggleHistory() {
-  historyOpen.value = !historyOpen.value
-  if (historyOpen.value && !history.value) {
+const { error, retrying, run } = useLoadError()
+const loadHistory = () =>
+  run(async () => {
     history.value = (await getGradeHistory(props.customer.id)).content
-  }
+  })
+function toggleHistory() {
+  historyOpen.value = !historyOpen.value
+  if (historyOpen.value && !history.value) loadHistory()
 }
 </script>
 
@@ -81,7 +86,8 @@ async function toggleHistory() {
       등급 이력 보기 {{ historyOpen ? '▴' : '▾' }}
     </el-button>
     <div v-if="historyOpen" class="gsum__history">
-      <el-skeleton v-if="!history" animated :rows="2" />
+      <LoadError v-if="error" :error="error" :busy="retrying" @retry="loadHistory" />
+      <el-skeleton v-else-if="!history" animated :rows="2" />
       <p v-else-if="!history.length" class="gsum__muted">등급 이력이 없습니다.</p>
       <table v-else>
         <thead>
