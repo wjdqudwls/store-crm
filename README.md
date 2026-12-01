@@ -2,14 +2,16 @@
 
 패션 오프라인 매장용 클라이언텔링 CRM. 판매를 기록하는 순간 고객관리가 시작되고, 언제 누구에게 연락할지 알려 준다. POS·ERP 옆에 붙어 상담 기록·콜리스트·고객 등급·후속 연락을 제공한다.
 
-> 서비스 이름: CRM pos · 1인 포트폴리오 프로젝트, 마감 2026-12-09 · 상태는 아래 "진행 상황" (2026-11-29 기준)
+> 서비스 이름: CRM pos · 1인 포트폴리오 프로젝트, 마감 2026-12-09 · 상태는 아래 "진행 상황" (2026-12-01 기준)
 
 ## 링크
 
 | 무엇 | 주소 | 비고 |
 | --- | --- | --- |
-| 실서버 | 준비 중 | Oracle 무료 VM 배포 뒤 |
-| 화면 데모 (가짜 데이터) | 준비 중 | GitHub Pages, 서버 없이 화면만 |
+| 실서버 | 없음 | 운영 구성은 로컬 k3s에서 검증 (아래 "배포 구조") |
+| 화면 데모 (가짜 데이터) | https://wjdqudwls.github.io/store-crm/ | GitHub Pages, 서버 없이 화면만 |
+
+가짜 데이터로 만든 화면 데모다. 위쪽 '데모 계정'에서 매장·직원·본사를 바꿔 볼 수 있다.
 
 ## 화면 소개
 
@@ -54,7 +56,7 @@
 | 본사 | 매장 목록·매장 상세 요약 |
 | 계정 | JWT 로그인, 역할별 접근, 비밀번호 변경, 로그인 실패 잠금 |
 
-**아직 안 된 것**: 등급 상태 반영과 화면 연결(계산기는 만들었고, 위 화면의 등급 점수는 가짜 데이터다), 폰 푸시를 받는 화면 연결(서버 전송은 만들었고 알림함에는 쌓인다), 서버 배포.
+**아직 안 된 것**: 등급 화면 연결 확인(계산기와 상태 반영·API는 만들었고, 위 화면의 등급 점수는 가짜 데이터다), 폰 푸시를 받는 화면 연결(서버 전송은 만들었고 알림함에는 쌓인다), 로컬 k3s 배포 검증.
 **이번 범위에서 뺀 것**: 정기 등급 산정, 직원 관리·퇴사 이관, 매니저 승격(DB 제약 확인 테스트만).
 
 ## 진행 상황
@@ -62,8 +64,8 @@
 | 영역 | 된 것 | 남은 것 |
 | --- | --- | --- |
 | 화면 (`frontend/`) | 판매·고객·가족·후속 연락·콜리스트·알림·상품·매장·로그인·키오스크를 실제 API에 연결 | 등급·폰 푸시 연결, 화면 통합 확인 |
-| 백엔드 (`backend/`) | 상품·고객·판매(반품·교환·정정·마감)·이벤트 연동·메모·후속 연락·콜리스트·알림함·웹 푸시 전송·등급 계산기·로그인 | 등급 상태 바꾸기 |
-| 배포 | Dockerfile, k3s 매니페스트, Jenkinsfile, 백업 CronJob | Oracle VM·k3s 설치, 배포 확인 |
+| 백엔드 (`backend/`) | 상품·고객·판매(반품·교환·정정·마감)·이벤트 연동·메모·후속 연락·콜리스트·알림함·웹 푸시 전송·등급 계산기·등급 상태와 API·로그인 | - |
+| 배포 | Dockerfile, k3s 매니페스트, Jenkinsfile, 백업 CronJob | 로컬 k3s(k3d) 설치, 젠킨스 배포 확인 |
 
 ## 성능 (가상 더미 데이터, 2026-11-23)
 
@@ -71,7 +73,7 @@
 
 - 고객 검색(이름) p95 12.4ms (기준 200ms 이하), 고객 상세 p95 9.2ms
 - 판매 기록 → 고객 쪽 반영 p95 1.8초 (기준 5초 이내)
-- 콜리스트 p95 43.8ms(기본값). 정기 산정·퇴사 이관은 이번 범위에서 빼서 재지 않았다. 배포 서버(Oracle VM)에서는 다시 잴 예정이다
+- 콜리스트 p95 43.8ms(기본값). 정기 산정·퇴사 이관은 이번 범위에서 빼서 재지 않았다. k3s 위에서 잰 값은 아니다
 
 ## 실행 방법
 
@@ -97,7 +99,9 @@ cd frontend && npm run build:demo # 화면 데모 빌드 (GitHub Pages용)
 
 ## 배포 구조
 
-Oracle Cloud 무료 VM 1대에 k3s(가벼운 쿠버네티스) 단일 노드를 두고, Traefik Ingress로 HTTPS를 받는다. 앱은 Deployment, MariaDB는 PVC가 붙은 StatefulSet이다. 합친 뒤 배포는 호스트 Docker 컨테이너의 Jenkins가 이미지를 빌드해 Docker Hub에 올리고 롤아웃한다. PR 검사는 GitHub Actions가 한다. Oracle에서는 VM만 빌리고 DB는 그 안의 MariaDB다 (ADR-037). 단일 노드라 고가용성은 없고, 학습·포트폴리오 목적이다.
+내 컴퓨터(Mac)의 Docker 안에 k3d로 k3s(가벼운 쿠버네티스)를 띄워 **운영 구성을 로컬에서 검증**한다 (검증 진행 전). 주소는 `http://localhost:8088`이고 HTTPS와 외부 공개는 없다. 앱은 Deployment, MariaDB는 PVC가 붙은 StatefulSet이고, 요청은 Traefik Ingress가 받는다. Jenkins가 `main`의 변경을 주기적으로 확인해(Poll SCM, 5분) 이미지를 빌드하고 Docker Hub에 올린 뒤 롤아웃한다. PR 검사는 GitHub Actions가 한다.
+
+처음에는 Oracle Cloud 무료 VM에 올릴 계획이었으나 가입의 카드 인증이 거절되어 바꿨다 (ADR-037). 외부에서 접속하는 실서버는 운영하지 않는다. 단일 노드라 고가용성은 없고, 학습·포트폴리오 목적이다.
 
 ## 시스템 아키텍처
 
@@ -126,20 +130,22 @@ flowchart LR
   PROD --> DB
 ```
 
-배포는 Oracle Cloud 무료 VM의 k3s 한 대다.
+배포 구성은 로컬 k3s(k3d) 한 대다.
 
 ```mermaid
 flowchart LR
-  USER["브라우저·폰"] -->|HTTPS| TRAEFIK["Traefik Ingress"]
-  subgraph VM["Oracle 무료 VM (k3s 단일 노드)"]
-    TRAEFIK --> APP["app (Deployment)"]
-    APP --> MARIA[("MariaDB (StatefulSet + PVC)")]
-    BACKUP["백업 CronJob"] --> MARIA
-    JENKINS["Jenkins (호스트 Docker)"] -->|롤아웃| APP
+  USER["브라우저 (localhost:8088)"] --> TRAEFIK
+  subgraph MAC["내 Mac의 Docker"]
+    subgraph K3S["k3d: k3s 단일 노드"]
+      TRAEFIK["Traefik Ingress"] --> APP["app (Deployment)"]
+      APP --> MARIA[("MariaDB (StatefulSet + PVC)")]
+      BACKUP["백업 CronJob"] --> MARIA
+    end
+    JENKINS["Jenkins (Docker)"] -->|롤아웃| APP
   end
   GH["GitHub PR 검사 (Actions)"] --> MAIN["main 합침"]
-  MAIN --> JENKINS
-  JENKINS --> HUB["Docker Hub"]
+  JENKINS -->|"Poll SCM"| MAIN
+  JENKINS -->|"이미지 push"| HUB["Docker Hub"]
 ```
 
 모듈 사이는 FK 없이 ID만 들고, 다른 모듈의 데이터는 그 모듈의 `api`로만 읽는다. 바꾸는 일은 outbox 이벤트로 한다 (ADR-002·012). 더 자세한 설명은 로컬 문서 `docs/04-architecture.md`에 있다.
