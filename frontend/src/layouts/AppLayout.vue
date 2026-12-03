@@ -1,12 +1,12 @@
 <script setup>
 import { computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { useIsPhone } from '@/composables/useIsPhone'
 import { menuFor, accountLabel } from '@/config/menus'
+import AccountMenu from '@/components/AccountMenu.vue'
 import DevAccountSwitch from '@/components/DevAccountSwitch.vue'
 import { useNotificationStore } from '@/stores/notifications'
-import { dropPushOnLogout } from '@/pwa/push'
 
 /**
  * PC: 위 막대 한 줄(서비스 이름 · 메뉴 · 계정), 본문 최대 1280px.
@@ -34,18 +34,6 @@ watch(
   },
   { immediate: true },
 )
-
-// 계정 메뉴 (05 1.2, F13 초안): 비밀번호 바꾸기는 개인 계정만
-const router = useRouter()
-async function onAccount(cmd) {
-  if (cmd === 'password') router.push('/me/password')
-  else if (cmd === 'notify') router.push('/me/notifications')
-  else if (cmd === 'logout') {
-    await dropPushOnLogout()
-    session.logout()
-    router.push('/login')
-  }
-}
 
 function isActive(path) {
   if (path === '/more')
@@ -81,25 +69,18 @@ function isActive(path) {
           </nav>
           <div class="topbar__account">
             <DevAccountSwitch />
-            <el-dropdown trigger="click" @command="onAccount">
-              <button type="button" class="topbar__me">{{ accountLabel(session.me) }} ▾</button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item v-if="isEmployee" command="notify">알림 설정</el-dropdown-item>
-                  <el-dropdown-item v-if="isEmployee || session.isHq" command="password">
-                    비밀번호 바꾸기
-                  </el-dropdown-item>
-                  <el-dropdown-item command="logout">로그아웃</el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <AccountMenu :label="accountLabel(session.me)" />
           </div>
         </div>
       </template>
       <template v-else>
         <div class="topbar__inner">
           <h1 class="topbar__title">{{ screenTitle }}</h1>
-          <DevAccountSwitch />
+          <div class="topbar__account">
+            <DevAccountSwitch />
+            <!-- 폰은 이름만 (05 1.1 "계정 줄임") -->
+            <AccountMenu :label="session.me.name" />
+          </div>
         </div>
       </template>
     </header>
@@ -170,6 +151,8 @@ function isActive(path) {
 .topbar__title {
   font-size: var(--font-size-lg);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar__menu {
   flex: 1;
@@ -199,18 +182,6 @@ function isActive(path) {
   align-items: center;
   gap: 12px;
 }
-.topbar__me {
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  color: var(--color-topbar-text);
-  background: none;
-  border: 0;
-  padding: 4px 0;
-  cursor: pointer;
-}
-
 .content {
   flex: 1;
   width: 100%;

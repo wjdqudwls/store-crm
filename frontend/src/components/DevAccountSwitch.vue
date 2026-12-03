@@ -47,4 +47,13 @@ function onChange(id) {
 .dev-switch__select {
   width: 150px;
 }
+/* 폰 위 막대에는 계정 메뉴도 있어 글자를 빼고 좁힌다 */
+@media (max-width: 767.98px) {
+  .dev-switch__label {
+    display: none;
+  }
+  .dev-switch__select {
+    width: 120px;
+  }
+}
 </style>
