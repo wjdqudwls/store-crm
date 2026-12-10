@@ -1,0 +1,50 @@
+# 맥 k3d용 (ADR-037의 VM 대신). deploy/k8s를 그대로 쓰고 다른 점만 덮어쓴다.
+# 다른 점: HTTPS·도메인 없이 http://localhost:8088, VM 밖 백업(db-backup-offsite, VM용) 끄기, 이미지 이름.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: store-crm
+resources:
+  - ../k8s
+  - ingress.yaml
+images:
+  - name: DOCKERHUB_USER/store-crm
+    newName: store-crm # 젠킨스는 Docker Hub 이름으로 바꾼다
+    newTag: dev # 젠킨스는 커밋 해시로 바꾼다
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: batch/v1
+      kind: CronJob
+      metadata:
+        name: db-backup-offsite
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: app-pwa
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: app-assets
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: app
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: app
+      spec:
+        template:
+          spec:
+            containers:
+              - name: app
+                env:
+                  - name: PUBLIC_BASE_URL
+                    value: http://localhost:8088

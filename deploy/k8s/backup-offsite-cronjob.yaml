@@ -1,0 +1,77 @@
+# 매주 일요일 04:30(한국 시간), 최근 DB 백업을 VM 밖(Oracle Object Storage)에 올린다. 56일 지난 것은 지운다.
+# db-backup CronJob(매일, 같은 VM 디스크)만으로는 VM을 잃으면 DB와 백업이 함께 사라지므로 이 작업이 짝이다.
+# Oracle Object Storage의 S3 호환 API를 rclone으로 쓴다 (Always Free 20GB 안). 접근 키 등은 Secret offsite-backup에만 있다 (NFR-06).
+# Secret이 없으면 이 작업은 실패로 남는다(앱 배포에는 영향 없음). Secret 만드는 법은 secret.example.yaml과 README.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup-offsite
+spec:
+  schedule: "30 4 * * 0"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 999 # db-backup이 파일을 만든 사용자
+            runAsGroup: 999
+            fsGroup: 999
+          containers:
+            - name: upload
+              image: rclone/rclone:1.76.0 # arm64 지원 확인함
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  # 최근 8일 안에 만든 덤프만 올린다(매주 실행이라 겹쳐도 같은 이름은 건너뛴다).
+                  rclone copy /backup "oci:${OCI_BUCKET}/crm" --include 'crm-*.sql.gz' --max-age 8d -v
+                  rclone delete "oci:${OCI_BUCKET}/crm" --min-age 56d -v
+                  rclone ls "oci:${OCI_BUCKET}/crm"
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: OCI_NAMESPACE
+                  valueFrom:
+                    secretKeyRef: { name: offsite-backup, key: OCI_NAMESPACE }
+                - name: OCI_REGION
+                  valueFrom:
+                    secretKeyRef: { name: offsite-backup, key: OCI_REGION }
+                - name: OCI_BUCKET
+                  valueFrom:
+                    secretKeyRef: { name: offsite-backup, key: OCI_BUCKET }
+                # rclone 설정은 환경변수로만 준다 (파일에 비밀 값을 쓰지 않는다)
+                - name: RCLONE_CONFIG_OCI_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_OCI_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_OCI_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef: { name: offsite-backup, key: OCI_ACCESS_KEY }
+                - name: RCLONE_CONFIG_OCI_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef: { name: offsite-backup, key: OCI_SECRET_KEY }
+                - name: RCLONE_CONFIG_OCI_REGION
+                  value: $(OCI_REGION)
+                - name: RCLONE_CONFIG_OCI_ENDPOINT
+                  value: https://$(OCI_NAMESPACE).compat.objectstorage.$(OCI_REGION).oraclecloud.com
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: db-backup

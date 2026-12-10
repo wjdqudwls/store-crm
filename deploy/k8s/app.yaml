@@ -46,6 +46,8 @@ spec:
               value: prod
             - name: TZ
               value: Asia/Seoul
+            - name: PUBLIC_BASE_URL # QR 주소 앞부분 (공개 등록, B1-4). 비밀 아님. 배포할 때 앱 도메인으로 바뀐다.
+              value: https://APP_HOST_PLACEHOLDER
             - name: DB_HOST
               value: mariadb
             - name: DB_PORT

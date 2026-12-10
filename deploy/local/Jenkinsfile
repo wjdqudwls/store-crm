@@ -1,0 +1,88 @@
+// 맥 k3d용 배포 파이프라인: 빌드 → k3d 노드에 이미지 넣기(import) → 이미지 태그 교체 → 롤아웃·health 확인 → 실패하면 되돌리기.
+// 루트 Jenkinsfile(VM용)과 다른 점: 웹훅 대신 5분마다 확인(Poll SCM), Docker Hub 없이 import, deploy/local을 적용, 맥의 다른 이미지를 지우지 않는다.
+// 비밀 값은 코드에 없다 (NFR-06). 준비물은 deploy/LOCAL.md.
+//   Credentials  k3s-deployer-kubeconfig / Script Path deploy/local/Jenkinsfile
+pipeline {
+  agent any
+
+  options {
+    timeout(time: 25, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+  }
+
+  triggers {
+    pollSCM('H/2 * * * *') // 2분마다 main 확인. 처음 한 번은 직접 'Build Now'를 눌러야 등록된다.
+  }
+
+  parameters {
+    booleanParam(name: 'BREAK_DEPLOY', defaultValue: false, description: '되돌리기 시연용: 새 Pod가 뜨지 못하게 배포한다')
+  }
+
+  environment {
+    NAMESPACE = 'store-crm'
+    NODE = 'k3d-store-crm-server-0'
+  }
+
+  stages {
+    stage('Check') {
+      steps {
+        script {
+          env.TAG = sh(returnStdout: true, script: 'git rev-parse --short=7 HEAD').trim() + "-${env.BUILD_NUMBER}"
+        }
+        sh 'docker version --format "{{.Client.Version}}" && kubectl version --client'
+      }
+    }
+
+    stage('Build') {
+      steps {
+        sh 'docker build -t "store-crm:$TAG" .'
+      }
+    }
+
+    stage('Import') {
+      steps {
+        sh 'docker save "store-crm:$TAG" | docker exec -i "$NODE" ctr -n k8s.io images import -'
+      }
+    }
+
+    stage('Deploy') {
+      steps {
+        withCredentials([file(credentialsId: 'k3s-deployer-kubeconfig', variable: 'KUBECONFIG')]) {
+          sh '''
+            set -eu
+            # Secret(app-env)은 up.sh가 만든다. 없으면 여기서 멈춘다.
+            kubectl -n "$NAMESPACE" get secret app-env >/dev/null
+
+            # 레포의 매니페스트를 복사해 이미지 태그를 넣고 적용한다 (Git이 기준).
+            rm -rf .deploy-tmp && mkdir .deploy-tmp && cp -r deploy/k8s deploy/local .deploy-tmp/
+            sed -i "s#newTag: dev .*#newTag: \\"$TAG\\"#" .deploy-tmp/local/kustomization.yaml
+            # 되돌리기 시연: 없는 DB 주소를 넣어 새 Pod가 준비되지 못하게 한다. 옛 Pod는 계속 응답한다.
+            if [ "$BREAK_DEPLOY" = "true" ]; then sed -i 's#value: mariadb$#value: no-such-db#' .deploy-tmp/k8s/app.yaml; fi
+            kubectl apply -k .deploy-tmp/local
+            rm -rf .deploy-tmp
+          '''
+          // 새 Pod가 준비(readiness)될 때까지 기다린다. 실패하면 직전 버전으로 되돌린다.
+          script {
+            def status = sh(returnStatus: true, script: 'kubectl -n "$NAMESPACE" rollout status deploy/app --timeout=180s')
+            if (status != 0) {
+              sh 'kubectl -n "$NAMESPACE" rollout undo deploy/app'
+              sh 'kubectl -n "$NAMESPACE" rollout status deploy/app --timeout=180s || true'
+              error("롤아웃 실패: 직전 버전으로 되돌렸다 (태그 ${env.TAG})")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      // 이 파이프라인이 만든 store-crm 이미지는 최근 3개만 남긴다 (맥의 다른 이미지는 건드리지 않는다)
+      sh 'docker images store-crm --format "{{.Tag}}" | tail -n +4 | xargs -r -I{} docker rmi "store-crm:{}" || true'
+    }
+    success {
+      echo "배포 완료: store-crm:${env.TAG} (http://localhost:8088)"
+    }
+  }
+}

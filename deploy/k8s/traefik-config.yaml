@@ -9,6 +9,13 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    # 접속자의 진짜 IP를 앱까지 전하기 위한 설정 (공개 가입은 IP당 분당 5번 제한, B1-4).
+    # 1) Local: 손님 IP가 노드에서 바뀌지(SNAT) 않게 한다. 없으면 모든 접속자가 같은 내부 IP로 보여 한 명이 제한을 다 쓴다.
+    # 2) forwardedHeaders.trustedIPs를 비워 둔다(기본): 밖에서 보낸 X-Forwarded-For는 믿지 않고 Traefik이 진짜 접속 IP로 덮어쓴다.
+    #    그래서 헤더를 꾸며 제한을 피할 수 없다. (앱의 Tomcat은 사설망 프록시만 믿는 기본값이다.)
+    service:
+      spec:
+        externalTrafficPolicy: Local
     ports:
       web:
         redirections:
