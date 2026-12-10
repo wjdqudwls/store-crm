@@ -29,3 +29,9 @@ dist/
 
 # 기획 문서는 README.md 외에는 새 파일을 추적하지 않는다 (이미 올라간 파일은 계속 추적됨)
 docs/
+
+# 배포 준비 중 VM에서 만드는 비밀 값 파일 (커밋 금지)
+vm.env
+offsite.env
+*.kubeconfig
+.deploy-tmp/

@@ -8,6 +8,7 @@ resources:
   - middlewares.yaml
   - ingress.yaml
   - backup-cronjob.yaml
+  - backup-offsite-cronjob.yaml
 images:
   - name: store-crm
     newName: DOCKERHUB_USER/store-crm # Docker Hub 아이디로 바꾼다 (ADR-037)
