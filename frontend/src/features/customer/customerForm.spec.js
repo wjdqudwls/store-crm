@@ -23,7 +23,7 @@ const table = [
 const filled = (patch = {}) => ({
   ...emptyForm(),
   name: '김하늘',
-  phone: '010-2943-4821',
+  phone: '010-0000-4821',
   privacy: true,
   age14: true,
   ...patch,
@@ -31,10 +31,10 @@ const filled = (patch = {}) => ({
 
 describe('formatDomesticPhone', () => {
   it('should_hyphenate_when_11_digits', () => {
-    expect(formatDomesticPhone('01029434821')).toBe('010-2943-4821')
+    expect(formatDomesticPhone('01000004821')).toBe('010-0000-4821')
   })
   it('should_drop_non_digits_and_cut_at_11', () => {
-    expect(formatDomesticPhone('010 2943-48219')).toBe('010-2943-4821')
+    expect(formatDomesticPhone('010 0000-48219')).toBe('010-0000-4821')
   })
   it('should_keep_partial_input', () => {
     expect(formatDomesticPhone('0102')).toBe('010-2')
@@ -104,7 +104,7 @@ describe('toRegistrationBody (03 4.5, 직원 등록은 staffId)', () => {
       staffId: 17,
       nationality: 'DOMESTIC',
       name: '김하늘',
-      phone: '010-2943-4821',
+      phone: '010-0000-4821',
       agreements: { privacy: true, age14: true, marketingSms: false, marketingKakao: false },
     })
   })
@@ -154,7 +154,7 @@ describe('프로필 수정 (CUS-04)', () => {
     nationality: 'DOMESTIC',
     name: '김하늘',
     nameEn: null,
-    phone: '010-2943-4821',
+    phone: '010-0000-4821',
     staff: { id: 17, name: '이지은' },
     profile: {
       gender: 'F',
@@ -173,7 +173,7 @@ describe('프로필 수정 (CUS-04)', () => {
     const f = formFromCustomer(detail, '테헤란로 000')
     expect(f).toMatchObject({
       name: '김하늘',
-      phone: '010-2943-4821',
+      phone: '010-0000-4821',
       staffId: 17,
       birthYear: '1991',
       birthMonth: 3,

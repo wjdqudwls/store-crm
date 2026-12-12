@@ -20,7 +20,7 @@ export const customers = [
   {
     id: 1024,
     name: '김하늘',
-    phone: '010-2943-4821',
+    phone: '010-0000-4821',
     phoneMasked: '****-4821',
     grade: 'B',
     lastVisitAt: '2026-10-15T14:03:00+09:00',
@@ -33,7 +33,7 @@ export const customers = [
   {
     id: 2310,
     name: '김하늘',
-    phone: '010-5512-0937',
+    phone: '010-0000-0937',
     phoneMasked: '****-0937',
     grade: 'NORMAL',
     lastVisitAt: '2025-10-02T11:40:00+09:00',
@@ -43,7 +43,7 @@ export const customers = [
   {
     id: 1187,
     name: '오세진',
-    phone: '010-8820-1290',
+    phone: '010-0000-1290',
     phoneMasked: '****-1290',
     grade: 'A',
     lastVisitAt: '2026-11-08T16:20:00+09:00',
@@ -53,7 +53,7 @@ export const customers = [
   {
     id: 1502,
     name: '윤가람',
-    phone: '010-3071-7713',
+    phone: '010-0000-7713',
     phoneMasked: '****-7713',
     grade: 'C',
     lastVisitAt: '2026-09-21T13:10:00+09:00',
@@ -63,7 +63,7 @@ export const customers = [
   {
     id: 1733,
     name: '서다인',
-    phone: '010-6645-3358',
+    phone: '010-0000-3358',
     phoneMasked: '****-3358',
     grade: 'D',
     lastVisitAt: '2026-06-03T18:45:00+09:00',
