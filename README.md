@@ -8,7 +8,7 @@
 
 | 무엇 | 주소 | 비고 |
 | --- | --- | --- |
-| 실서버 | 없음 | 운영 구성은 로컬 k3s에서 검증 (아래 "배포 구조") |
+| 실서버 | 없음 | 운영 구성은 맥의 로컬 k3s에서 검증함 (아래 "배포 구조") |
 | 화면 데모 (가짜 데이터) | https://wjdqudwls.github.io/store-crm/ | GitHub Pages, 서버 없이 화면만 |
 
 가짜 데이터로 만든 화면 데모다. 위쪽 '데모 계정'에서 매장·직원·본사를 바꿔 볼 수 있다.
@@ -56,16 +56,16 @@
 | 본사 | 매장 목록·매장 상세 요약 |
 | 계정 | JWT 로그인, 역할별 접근, 비밀번호 변경, 로그인 실패 잠금 |
 
-**아직 안 된 것**: 등급 화면 연결 확인(계산기와 상태 반영·API는 만들었고, 위 화면의 등급 점수는 가짜 데이터다), 폰 푸시를 받는 화면 연결(서버 전송은 만들었고 알림함에는 쌓인다), 로컬 k3s 배포 검증.
+**아직 안 된 것**: Jenkins가 스스로 배포하는 것 확인, 실제 휴대폰에서 웹 푸시 확인(맥 Chrome에서는 받는 것까지 확인).
 **이번 범위에서 뺀 것**: 정기 등급 산정, 직원 관리·퇴사 이관, 매니저 승격(DB 제약 확인 테스트만).
 
 ## 진행 상황
 
 | 영역 | 된 것 | 남은 것 |
 | --- | --- | --- |
-| 화면 (`frontend/`) | 판매·고객·가족·후속 연락·콜리스트·알림·상품·매장·로그인·키오스크를 실제 API에 연결 | 등급·폰 푸시 연결, 화면 통합 확인 |
+| 화면 (`frontend/`) | 판매·고객·가족·후속 연락·콜리스트·알림·상품·매장·로그인·키오스크·등급 기준·할인율·등급 이력·폰 푸시 켜기를 실제 API에 연결 | 화면 통합 확인 |
 | 백엔드 (`backend/`) | 상품·고객·판매(반품·교환·정정·마감)·이벤트 연동·메모·후속 연락·콜리스트·알림함·웹 푸시 전송·등급 계산기·등급 상태와 API·로그인 | - |
-| 배포 | Dockerfile, k3s 매니페스트, Jenkinsfile, 백업 CronJob | 로컬 k3s(k3d) 설치, 젠킨스 배포 확인 |
+| 배포 | Dockerfile, k3s 매니페스트, 맥 k3d용 배포 스크립트·Jenkinsfile, 백업 CronJob. 맥에서 배포·롤링 업데이트·되돌리기·백업 확인 | Jenkins 자동 배포(Poll SCM) 확인 |
 
 ## 성능 (가상 더미 데이터, 2026-11-23)
 
@@ -93,13 +93,20 @@ cd frontend && npm run build:demo # 화면 데모 빌드 (GitHub Pages용)
 | `backend/` | Spring Boot 4, Java 21, Gradle |
 | `frontend/` | Vue 3 + Vite 화면 |
 | `deploy/k8s/` | k3s 배포 매니페스트 (kustomize) |
+| `deploy/local/` | 맥(k3d) 배포 스크립트와 Jenkinsfile |
 | `Dockerfile` | 화면과 서버를 한 이미지로 빌드 |
 | `docker-compose.yml` | 로컬 개발용 MariaDB |
 | `.github/workflows/` | `backend-ci`, `frontend-ci`(PR 검사), `pages`(화면 데모 수동 배포) |
 
 ## 배포 구조
 
-내 컴퓨터(Mac)의 Docker 안에 k3d로 k3s(가벼운 쿠버네티스)를 띄워 **운영 구성을 로컬에서 검증**한다 (검증 진행 전). 주소는 `http://localhost:8088`이고 HTTPS와 외부 공개는 없다. 앱은 Deployment, MariaDB는 PVC가 붙은 StatefulSet이고, 요청은 Traefik Ingress가 받는다. Jenkins가 `main`의 변경을 주기적으로 확인해(Poll SCM, 5분) 이미지를 빌드하고 Docker Hub에 올린 뒤 롤아웃한다. PR 검사는 GitHub Actions가 한다.
+내 컴퓨터(Mac)의 Docker 안에 k3d로 k3s(가벼운 쿠버네티스)를 띄워 **운영 구성을 로컬에서 검증했다** (2026-12-10). 주소는 `http://localhost:8088`이고 HTTPS와 외부 공개는 없다. 앱은 Deployment, MariaDB는 PVC가 붙은 StatefulSet이고, 요청은 Traefik Ingress가 받는다.
+
+- **확인한 것**: 배포, 로그인·판매 조회·고객 등급, 백업 Job, 롤링 업데이트, 배포가 실패하면 직전 버전으로 되돌리기(그동안 앱은 계속 응답)
+- **배포 방식**: Jenkins가 `main`의 변경을 2분마다 확인해(Poll SCM) 이미지를 빌드하고, k3d 노드에 바로 넣은 뒤(Docker Hub는 쓰지 않는다) 롤아웃한다
+- **아직 확인하지 않은 것**: Jenkins에 작업을 등록해 스스로 배포하는 것. 파이프라인의 명령은 Jenkins 컨테이너 안에서 손으로 실행해 확인했다
+
+실행 방법은 [deploy/LOCAL.md](deploy/LOCAL.md)에 있다. 루트 `Jenkinsfile`과 `deploy/scripts/`는 클라우드 VM용이고, 나중을 위해 남겨 두었다. PR 검사는 GitHub Actions가 한다.
 
 처음에는 Oracle Cloud 무료 VM에 올릴 계획이었으나 가입의 카드 인증이 거절되어 바꿨다 (ADR-037). 외부에서 접속하는 실서버는 운영하지 않는다. 단일 노드라 고가용성은 없고, 학습·포트폴리오 목적이다.
 
@@ -141,14 +148,25 @@ flowchart LR
       APP --> MARIA[("MariaDB (StatefulSet + PVC)")]
       BACKUP["백업 CronJob"] --> MARIA
     end
-    JENKINS["Jenkins (Docker)"] -->|롤아웃| APP
+    JENKINS["Jenkins (Docker)"] -->|"이미지 import·롤아웃"| APP
   end
   GH["GitHub PR 검사 (Actions)"] --> MAIN["main 합침"]
-  JENKINS -->|"Poll SCM"| MAIN
-  JENKINS -->|"이미지 push"| HUB["Docker Hub"]
+  JENKINS -->|"2분마다 확인 (Poll SCM)"| MAIN
 ```
 
 모듈 사이는 FK 없이 ID만 들고, 다른 모듈의 데이터는 그 모듈의 `api`로만 읽는다. 바꾸는 일은 outbox 이벤트로 한다 (ADR-002·012). 더 자세한 설명은 로컬 문서 `docs/04-architecture.md`에 있다.
+
+## 현장 도입 전략 (판매 이중 입력 문제)
+
+매장은 이미 POS·ERP에 판매를 입력한다. 같은 판매를 이 서비스에 또 입력하게 하면 직원 부담이 두 배가 되어 정착하지 못한다(이전 엑셀 툴이 정착하지 못한 이유와 같다). 그래서 한 번에 바꾸지 않고 세 단계로 입력 부담을 줄이는 계획이다.
+
+| 단계 | 방식 | 이번 프로젝트 |
+| --- | --- | --- |
+| 1 | 단골·VIP 응대 때만 선택 입력 (관리하고 싶은 고객의 판매만 이 서비스에 넣음) | 지금 앱으로 가능한 운영 방침 |
+| 2 | POS 판매 내역 엑셀 일괄 업로드 (상품 엑셀 올리기와 같은 구조) | **만들지 않음** (계획) |
+| 3 | POS·ERP 웹훅 연동으로 자동 수집 | **만들지 않음** (계획) |
+
+1단계에서는 입력한 판매만 구매이력·등급에 반영된다. 판매 데이터의 입구를 하나로 두는 설계라서, 2·3단계는 같은 입구에 새 출처를 더하는 방식으로 붙일 수 있게 했다(설계 의도이고, 아직 어댑터는 없다).
 
 ## 개발 방식: AI 에이전트 협업
 
