@@ -14,7 +14,7 @@ describe('프로필 수정·가족 편집 (CUS-04·05, 가짜 API)', () => {
   it('should_reject_other_customers_phone_when_profile_updated', async () => {
     const c = await getCustomer(1024, { includeAddress: true })
     const f = formFromCustomer(c, c.addressDetail)
-    f.phone = '010-3071-7713' // 윤가람 번호
+    f.phone = '010-0000-7713' // 윤가람 번호
     await expect(updateCustomer(1024, toProfilePatch(f))).rejects.toMatchObject({
       status: 409,
       body: { details: { customerId: 1502 } },
