@@ -47,14 +47,14 @@ public class CustomerController {
         return registrationService.register(request, account);
     }
 
-    @Operation(summary = "고객 검색", description = "이름(부분 일치) 등으로 찾는다. 목록에는 전화번호 뒷자리 4개만 나온다. 로그인한 모든 계정이 쓴다.")
+    @Operation(summary = "고객 목록·검색", description = "name이 있으면 브랜드 전체에서 이름 부분 일치로 찾는다(이름순). name이 없거나 공백이면 내 매장 고객(매장 계정·직원) 또는 전체 고객(본사)을 최근 방문순으로 준다(방문 기록 없는 고객은 맨 뒤). 목록에는 전화번호 뒷자리 4개만 나온다. 키오스크는 403.")
     @GetMapping
     public PageResponse<CustomerListItem> search(CurrentAccount account,
             @RequestParam(required = false) String name,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         account.requireRole(CAN_READ);
-        return queryService.search(name, page, size);
+        return queryService.search(name, page, size, account);
     }
 
     @Operation(summary = "고객 상세", description = "요약·프로필·등급·가족 구성원. 상세주소는 include=address를 보낼 때만 준다(BR-08). 없으면 CUSTOMER_NOT_FOUND 404.")

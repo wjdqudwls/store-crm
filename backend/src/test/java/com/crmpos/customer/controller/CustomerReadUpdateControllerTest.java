@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -75,7 +77,7 @@ class CustomerReadUpdateControllerTest {
     @Test
     @DisplayName("이름으로 검색하면 목록 형식으로 돌려주고 번호는 뒷자리만 보인다")
     void should_returnPage_when_search() throws Exception {
-        given(queryService.search("김하늘", 0, 20)).willReturn(PageResponse.of(
+        given(queryService.search(eq("김하늘"), eq(0), eq(20), any())).willReturn(PageResponse.of(
                 List.of(new CustomerListItem(1024L, "김하늘", "****-4821", GradeCode.B, null, "이지은")), 0, 20, 1));
 
         mockMvc.perform(get("/api/v1/customers").param("name", "김하늘"))
@@ -86,9 +88,31 @@ class CustomerReadUpdateControllerTest {
     }
 
     @Test
+    @DisplayName("이름이 없거나 공백이면 서비스에 그대로 넘겨 매장 고객 목록을 받는다 (키오스크는 403)")
+    void should_passBlankName_toService() throws Exception {
+        given(queryService.search(any(), eq(0), eq(20), any(CurrentAccount.class))).willReturn(PageResponse.of(
+                List.of(new CustomerListItem(1024L, "김하늘", "****-4821", GradeCode.B, null, "이지은")), 0, 20, 1));
+
+        mockMvc.perform(get("/api/v1/customers")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(1024)).andExpect(jsonPath("$.totalElements").value(1));
+        mockMvc.perform(get("/api/v1/customers").param("name", "   ")).andExpect(status().isOk());
+        verify(queryService, times(2)).search(any(), eq(0), eq(20), eq(new CurrentAccount(2L, StaffRole.STORE, 3L)));
+
+        loginAs(StaffRole.KIOSK);
+        mockMvc.perform(get("/api/v1/customers")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("size는 1~100이다: 0이나 101은 400")
+    void should_reject_when_sizeOutOfRange() throws Exception {
+        mockMvc.perform(get("/api/v1/customers").param("size", "0")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/customers").param("size", "101")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("직원 계정도 검색·상세를 볼 수 있지만 키오스크 계정은 403")
     void should_allowStaffButNotKiosk() throws Exception {
-        given(queryService.search(any(), eq(0), eq(20))).willReturn(PageResponse.of(List.of(), 0, 20, 0));
+        given(queryService.search(any(), eq(0), eq(20), any(CurrentAccount.class))).willReturn(PageResponse.of(List.of(), 0, 20, 0));
         loginAs(StaffRole.STAFF);
         mockMvc.perform(get("/api/v1/customers").param("name", "김")).andExpect(status().isOk());
 
