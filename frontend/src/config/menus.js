@@ -15,30 +15,29 @@ export const screens = {
   callList: { path: '/call-list', label: '콜리스트', task: 'F3' },
   notifications: { path: '/notifications', label: '알림함', task: 'F10' },
   products: { path: '/products', label: '상품', task: 'F7' },
-  gradeView: { path: '/settings/grade', label: '기준 보기', task: 'F9' },
-  settings: { path: '/settings/grade', label: '설정', task: 'F9' },
+  // 역할마다 '설정' 한 곳에 탭으로 모은다. 옛 주소(/settings/grade, /me/password, /me/notifications)는 라우터가 탭으로 보낸다
+  settings: { path: '/settings', label: '설정', task: 'F9' },
   stores: { path: '/hq/stores', label: '매장 목록', task: 'F8' },
   kiosk: { path: '/kiosk', label: '키오스크 등록', task: 'F5' },
-  password: { path: '/me/password', label: '비밀번호 바꾸기', task: 'F13' },
-  notifySettings: { path: '/me/notifications', label: '알림 설정', task: 'F10' },
 }
 
 const s = screens
 
 const STORE = {
-  pc: [s.saleNew, s.sales, s.customers, s.today, s.callList, s.products, s.gradeView],
+  pc: [s.saleNew, s.sales, s.customers, s.today, s.callList, s.products, s.settings],
   phoneTabs: [s.today, s.callList, s.customers],
-  phoneMore: [s.saleNew, s.sales, s.products, s.gradeView],
+  phoneMore: [s.saleNew, s.sales, s.products, s.settings],
   extra: [s.customerNew],
   firstPc: s.saleNew,
   firstPhone: s.today,
 }
 
+// 직원은 폰 아래 탭이 이미 4개라 '더보기'를 둘 자리가 없다. 폰에서는 위 막대의 계정 메뉴(AccountMenu)에서 설정을 연다
 const EMPLOYEE = {
-  pc: [s.today, s.callList, s.customers, s.notifications],
+  pc: [s.today, s.callList, s.customers, s.notifications, s.settings],
   phoneTabs: [s.today, s.callList, s.customers, { ...s.notifications, label: '알림' }],
   phoneMore: [],
-  extra: [s.password, s.notifySettings],
+  extra: [s.settings],
   firstPc: s.today,
   firstPhone: s.today,
 }
@@ -47,7 +46,7 @@ const HQ = {
   pc: [s.stores, s.customers, s.callList, s.products, s.settings],
   phoneTabs: [s.stores, s.customers, s.callList],
   phoneMore: [s.products, s.settings],
-  extra: [s.password],
+  extra: [],
   firstPc: s.stores,
   firstPhone: s.stores,
 }

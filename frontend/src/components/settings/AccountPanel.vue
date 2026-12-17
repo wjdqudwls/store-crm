@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
@@ -8,9 +8,11 @@ import { changePassword } from '@/api/auth'
 import { setTokens } from '@/api/tokens'
 import { passwordErrors } from '@/features/auth/passwordError'
 import { dropPushOnLogout } from '@/pwa/push'
+import { accountLabel } from '@/config/menus'
 
 /**
- * 비밀번호 바꾸기 `/me/password` (05 SCR-10, AUTH-04). 개인 계정(직원·본사)만.
+ * 내 계정 (설정 화면의 '내 계정' 탭, 05 SCR-10, AUTH-04). 개인 계정(직원·본사)만.
+ * 이름·직급·매장을 보여 주고, 비밀번호 바꾸기와 모든 기기 로그아웃을 한다. 옛 주소 `/me/password`는 이 탭으로 보낸다.
  * 실서버는 `PATCH /me/password`(성공하면 새 토큰이 와서 저장한다, 다른 기기는 로그아웃), 데모는 규칙만 확인한다.
  */
 const router = useRouter()
@@ -18,6 +20,7 @@ const session = useSessionStore()
 const saving = ref(false)
 const form = reactive({ current: '', next: '', confirm: '' })
 const errors = ref({})
+const storeText = computed(() => session.me.storeName ?? '전 매장')
 
 async function save() {
   const e = {}
@@ -39,7 +42,7 @@ async function save() {
     }
   }
   ElMessage.success('비밀번호를 바꿨습니다. 다른 기기의 로그인이 끊겼습니다')
-  router.back()
+  Object.assign(form, { current: '', next: '', confirm: '' })
 }
 
 async function logoutAll() {
@@ -63,11 +66,15 @@ async function logoutAll() {
 </script>
 
 <template>
-  <div class="page page--narrow">
-    <header class="page__head">
-      <h1 class="page__title">비밀번호 바꾸기</h1>
-    </header>
-    <form class="card pw" @submit.prevent="save">
+  <div class="account">
+    <dl class="account__info">
+      <dt>이름 · 직급</dt>
+      <dd>{{ accountLabel(session.me) }}</dd>
+      <dt>매장</dt>
+      <dd>{{ storeText }}</dd>
+    </dl>
+    <h2 class="account__title">비밀번호 바꾸기</h2>
+    <form class="pw" @submit.prevent="save">
       <el-form label-position="top">
         <el-form-item label="현재 비밀번호" :error="errors.current">
           <el-input
@@ -98,6 +105,26 @@ async function logoutAll() {
 </template>
 
 <style scoped>
+.account {
+  max-width: 480px;
+}
+.account__info {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 20px;
+}
+.account__info dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.account__info dd {
+  margin: 0;
+}
+.account__title {
+  margin: 0 0 12px;
+  font-size: var(--font-size-lg);
+}
 .pw__actions {
   display: flex;
   justify-content: space-between;

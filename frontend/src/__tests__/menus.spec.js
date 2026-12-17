@@ -18,7 +18,32 @@ describe('계정별 메뉴 (05 1.2)', () => {
       '콜리스트',
       '고객',
       '알림함',
+      '설정',
     ])
+  })
+
+  it('역할마다 메뉴에 설정이 한 곳 있다 (옛 기준 보기·비밀번호·알림 설정은 설정의 탭)', () => {
+    for (const role of ['STORE', 'SENIOR', 'HQ']) {
+      const m = menuFor(role)
+      const all = [...m.pc, ...m.phoneTabs, ...m.phoneMore, ...m.extra]
+      expect(all.filter((x) => x.path === '/settings')).toHaveLength(2) // PC 메뉴 + (폰 더보기 또는 계정 메뉴)
+      expect(all.map((x) => x.label)).not.toContain('기준 보기')
+      expect(m.pc.some((x) => x.label === '설정')).toBe(true)
+    }
+    expect(menuFor('KIOSK').pc).toEqual([])
+  })
+
+  it('폰에서 매장 계정·본사는 더보기, 직원은 위 막대 계정 메뉴에서 설정을 연다', () => {
+    expect(menuFor('STORE').phoneMore.map((x) => x.label)).toContain('설정')
+    expect(menuFor('HQ').phoneMore.map((x) => x.label)).toContain('설정')
+    expect(menuFor('SENIOR').phoneMore).toEqual([])
+    expect(menuFor('SENIOR').extra.map((x) => x.path)).toContain('/settings')
+  })
+
+  it('설정은 키오스크를 뺀 모든 계정이 들어간다', () => {
+    for (const role of ['STORE', 'SENIOR', 'HQ'])
+      expect(allowedPaths(role).has('/settings')).toBe(true)
+    expect(allowedPaths('KIOSK').has('/settings')).toBe(false)
   })
 
   it('폰 아래 탭은 더보기를 합쳐 4개를 넘지 않는다', () => {
