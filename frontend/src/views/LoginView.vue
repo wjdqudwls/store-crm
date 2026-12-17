@@ -82,6 +82,7 @@ async function login() {
         </p>
       </template>
     </form>
+    <p class="login__version">store-crm · v1.1</p>
   </div>
 </template>
 
@@ -89,6 +90,8 @@ async function login() {
 .login {
   min-height: 100vh;
   display: flex;
+  flex-direction: column;
+  gap: 16px;
   align-items: center;
   justify-content: center;
   background: var(--color-bg);
@@ -123,6 +126,11 @@ async function login() {
 }
 .login__demo .el-button + .el-button {
   margin-left: 0;
+}
+.login__version {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 .login__demo-title {
   grid-column: 1 / -1;
