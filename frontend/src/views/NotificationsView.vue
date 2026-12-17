@@ -47,7 +47,11 @@ async function open(n) {
     <header class="page__head">
       <h1 class="page__title">알림함</h1>
       <div class="page__actions">
-        <el-button size="small" @click="router.push('/me/notifications')">알림 설정</el-button>
+        <el-button
+          size="small"
+          @click="router.push({ path: '/settings', query: { tab: 'notify' } })"
+          >알림 설정</el-button
+        >
       </div>
     </header>
     <LoadError :error="error" :busy="retrying" @retry="load" />

@@ -5,8 +5,8 @@ import { useSessionStore } from '@/stores/session'
 import { dropPushOnLogout } from '@/pwa/push'
 
 /**
- * 위 막대의 계정 메뉴 (05 1.2): PC와 폰이 같이 쓴다. 알림 설정은 직원만, 비밀번호 바꾸기는 개인 계정(직원·본사)만,
- * 로그아웃은 모두. 키오스크 화면은 레이아웃 밖이라 이 메뉴가 없다 (REG-02).
+ * 위 막대의 계정 메뉴 (05 1.2): PC와 폰이 같이 쓴다. 설정(내 계정·알림 설정)은 개인 계정(직원·본사)만,
+ * 로그아웃은 모두. 직원은 폰 아래 탭에 자리가 없어 폰에서는 여기서 설정을 연다. 키오스크 화면은 레이아웃 밖이라 이 메뉴가 없다 (REG-02).
  */
 defineProps({ label: { type: String, required: true } })
 
@@ -15,8 +15,7 @@ const router = useRouter()
 const isEmployee = computed(() => !['STORE', 'HQ', 'KIOSK'].includes(session.me.role))
 
 async function onAccount(cmd) {
-  if (cmd === 'password') router.push('/me/password')
-  else if (cmd === 'notify') router.push('/me/notifications')
+  if (cmd === 'settings') router.push('/settings')
   else if (cmd === 'logout') {
     await dropPushOnLogout()
     session.logout()
@@ -30,9 +29,8 @@ async function onAccount(cmd) {
     <button type="button" class="account" aria-label="계정 메뉴">{{ label }} ▾</button>
     <template #dropdown>
       <el-dropdown-menu>
-        <el-dropdown-item v-if="isEmployee" command="notify">알림 설정</el-dropdown-item>
-        <el-dropdown-item v-if="isEmployee || session.isHq" command="password">
-          비밀번호 바꾸기
+        <el-dropdown-item v-if="isEmployee || session.isHq" command="settings">
+          설정
         </el-dropdown-item>
         <el-dropdown-item command="logout">로그아웃</el-dropdown-item>
       </el-dropdown-menu>

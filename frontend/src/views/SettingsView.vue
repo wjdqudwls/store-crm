@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import GradeBadge from '@/components/GradeBadge.vue'
+import AccountPanel from '@/components/settings/AccountPanel.vue'
+import NotifyPanel from '@/components/settings/NotifyPanel.vue'
 import LoadError from '@/components/LoadError.vue'
 import { useLoadError } from '@/composables/useLoadError'
 import {
@@ -22,22 +24,33 @@ import { nextJuneFirst } from '@/features/grade/june'
 import { formatWon } from '@/utils/format'
 
 /**
- * 등급 기준 · 할인율 · 후속 연락 설정 `/settings/grade` (05 SCR-09, GRD-04·05, CAL-07).
- * 본사는 고치고, 매장 계정은 보기만 ("기준 보기"). 등급 코드 5개와 시즌은 바꾸는 칸이 없다 (W11).
+ * 설정 `/settings` (05 SCR-09, GRD-04·05, CAL-07): 역할마다 메뉴의 '설정' 한 곳에 탭으로 모은다 (`?tab=`).
+ * - 본사: 등급 기준, 할인율, 후속 연락, 내 계정 (데모는 정기 산정도)
+ * - 매장 계정: 등급 기준, 할인율, 후속 연락을 보기만
+ * - 직원: 내 계정, 알림 설정
+ * 옛 주소 `/settings/grade`, `/me/password`, `/me/notifications`는 라우터가 이 화면의 탭으로 보낸다.
+ * 등급 코드 5개와 시즌은 바꾸는 칸이 없다 (W11).
  * 6월에 저장해도 정기 산정을 다시 돌리지 않는다. 정기 산정 탭은 서버에 없어 데모에서만 보인다.
  */
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const canEdit = computed(() => session.isHq)
+const isEmployee = computed(() => !session.isHq && !session.isStore)
+// 등급 기준·할인율·후속 연락은 본사(고치기)와 매장 계정(보기만)만 받는다
+const hasGrade = computed(() => !isEmployee.value)
 
 const tabs = computed(() => ({
-  grade: '등급 기준',
-  discount: '할인율',
-  'follow-up': '후속 연락',
+  ...(hasGrade.value ? { grade: '등급 기준', discount: '할인율', 'follow-up': '후속 연락' } : {}),
   ...(canEdit.value && isFake ? { periodic: '정기 산정' } : {}),
+  ...(!session.isStore ? { account: '내 계정' } : {}),
+  ...(isEmployee.value ? { notify: '알림 설정' } : {}),
 }))
-const tab = computed(() => (tabs.value[route.query.tab] ? route.query.tab : 'grade'))
+const tab = computed(() =>
+  tabs.value[route.query.tab] ? route.query.tab : Object.keys(tabs.value)[0],
+)
+// 등급 기준 API는 이 탭들에서만 쓴다 (내 계정·알림 설정·후속 연락 탭은 기다리지 않는다)
+const needsPolicy = computed(() => ['grade', 'discount', 'periodic'].includes(tab.value))
 const selectTab = (t) => router.replace({ query: { tab: t } })
 
 const policy = ref(null)
@@ -60,7 +73,7 @@ const loadRules = () =>
   rulesLoad.run(async () => {
     rules.value = await getFollowUpRules()
   })
-const load = () => Promise.all([loadPolicy(), loadRules()])
+const load = () => (hasGrade.value ? Promise.all([loadPolicy(), loadRules()]) : undefined)
 onMounted(load)
 
 const nextDate = nextJuneFirst()
@@ -167,17 +180,17 @@ async function run() {
 <template>
   <div class="page">
     <header class="page__head">
-      <h1 class="page__title">{{ canEdit ? '설정' : '기준 보기' }}</h1>
+      <h1 class="page__title">설정</h1>
     </header>
 
     <el-skeleton
-      v-if="!policy && !policyLoad.error.value && tab !== 'follow-up'"
+      v-if="needsPolicy && !policy && !policyLoad.error.value"
       animated
       :rows="5"
       class="card"
     />
     <LoadError
-      v-else-if="!policy && tab !== 'follow-up'"
+      v-else-if="needsPolicy && !policy"
       :error="policyLoad.error.value"
       :busy="policyLoad.retrying.value"
       @retry="loadPolicy"
@@ -385,6 +398,12 @@ async function run() {
           <dd>{{ (runResult.elapsedMs / 1000).toFixed(1) }}초</dd>
         </dl>
       </template>
+
+      <!-- 내 계정 (본사·직원) -->
+      <AccountPanel v-else-if="tab === 'account'" />
+
+      <!-- 알림 설정 (직원) -->
+      <NotifyPanel v-else-if="tab === 'notify'" />
     </section>
   </div>
 </template>

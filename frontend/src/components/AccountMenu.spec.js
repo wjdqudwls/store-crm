@@ -52,4 +52,16 @@ describe('폰 위 막대의 계정 메뉴', () => {
     expect(session.isLoggedIn).toBe(false)
     expect(push).toHaveBeenCalledWith('/login')
   })
+
+  it('should_설정으로_가기_when_설정_선택', async () => {
+    const session = useSessionStore()
+    session.switchAccount(17)
+    const w = mount(AccountMenu, {
+      props: { label: '이지은' },
+      global: { plugins: [pinia, ElementPlus] },
+    })
+    w.findComponent(ElDropdown).vm.$emit('command', 'settings')
+    await flushPromises()
+    expect(push).toHaveBeenCalledWith('/settings')
+  })
 })
