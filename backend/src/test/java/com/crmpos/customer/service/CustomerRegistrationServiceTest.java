@@ -100,8 +100,8 @@ class CustomerRegistrationServiceTest {
         ArgumentCaptor<CustomerDraft> captor = ArgumentCaptor.forClass(CustomerDraft.class);
         verify(customerWriter).insert(captor.capture(), any());
         CustomerDraft draft = captor.getValue();
-        assertThat(cipher.decrypt(draft.phoneEnc())).isEqualTo("+821029434821");
-        assertThat(draft.phoneHash()).isEqualTo(hasher.hash("+821029434821"));
+        assertThat(cipher.decrypt(draft.phoneEnc())).isEqualTo("+821000004821");
+        assertThat(draft.phoneHash()).isEqualTo(hasher.hash("+821000004821"));
         assertThat(draft.phoneLast4()).isEqualTo("4821");
         assertThat(draft.homeStoreId()).isEqualTo(3L);
         assertThat(draft.source()).isEqualTo(CustomerSource.STORE);
@@ -113,9 +113,9 @@ class CustomerRegistrationServiceTest {
         Customer existing = savedAs(CustomerDraft.builder().name("김하늘").nationality(Nationality.DOMESTIC)
                 .phoneEnc(new byte[1]).phoneHash("h").phoneLast4("4821").privacyAgreed(true).age14Confirmed(true)
                 .source(CustomerSource.QR).build(), 1024L);
-        given(customerRepository.findByPhoneHash(hasher.hash("+821029434821"))).willReturn(Optional.of(existing));
+        given(customerRepository.findByPhoneHash(hasher.hash("+821000004821"))).willReturn(Optional.of(existing));
 
-        assertThatThrownBy(() -> service.register(request().phone("01029434821").build(), STORE))
+        assertThatThrownBy(() -> service.register(request().phone("01000004821").build(), STORE))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
                     assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CUSTOMER_PHONE_DUPLICATED);
                     assertThat(e.getDetails()).isEqualTo(Map.of("customerId", 1024L, "name", "김하늘",
@@ -154,7 +154,7 @@ class CustomerRegistrationServiceTest {
     @DisplayName("외국인은 +로 시작하는 번호와 영문 이름이 필요하다")
     void should_requireNameEnAndPlus_when_foreign() {
         assertThatThrownBy(() -> service.register(request().nationality(Nationality.FOREIGN).name(null)
-                .phone("010-2943-4821").build(), STORE))
+                .phone("010-0000-4821").build(), STORE))
                 .isInstanceOfSatisfying(ValidationFailedException.class, e ->
                         assertThat(e.getFieldErrors()).extracting(FieldError::field)
                                 .containsExactlyInAnyOrder("nameEn", "phone"));

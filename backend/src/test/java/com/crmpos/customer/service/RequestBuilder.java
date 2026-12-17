@@ -12,7 +12,7 @@ class RequestBuilder {
 
     private String name = "김하늘";
     private String nameEn;
-    private String phone = "010-2943-4821";
+    private String phone = "010-0000-4821";
     private Nationality nationality = Nationality.DOMESTIC;
     private CustomerRegisterRequest.Agreements agreements = new CustomerRegisterRequest.Agreements(true, true, false, false);
     private Integer birthYear;
