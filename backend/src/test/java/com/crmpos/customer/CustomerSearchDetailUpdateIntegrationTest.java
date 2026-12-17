@@ -11,9 +11,17 @@ import com.crmpos.common.domain.StaffRole;
 import com.crmpos.common.repository.StaffRepository;
 import com.crmpos.support.TestAuth;
 import com.crmpos.customer.domain.Season;
+import com.crmpos.customer.domain.Customer;
+import com.crmpos.customer.domain.CustomerDraft;
+import com.crmpos.customer.domain.CustomerSource;
+import com.crmpos.customer.domain.CustomerSummary;
+import com.crmpos.customer.domain.Nationality;
 import com.crmpos.customer.repository.CustomerRepository;
+import com.crmpos.customer.repository.CustomerSummaryRepository;
 import com.crmpos.support.IntegrationTest;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +52,8 @@ class CustomerSearchDetailUpdateIntegrationTest {
     StaffRepository staffRepository;
     @Autowired
     CustomerRepository customerRepository;
+    @Autowired
+    CustomerSummaryRepository summaryRepository;
 
     private long registerAndGetId(String body) throws Exception {
         String json = mockMvc.perform(post("/api/v1/customers").contentType(MediaType.APPLICATION_JSON).content(body))
@@ -100,14 +110,91 @@ class CustomerSearchDetailUpdateIntegrationTest {
     }
 
     @Test
-    @DisplayName("이름이 비었으면 빈 목록, 없는 이름은 빈 목록, 없는 고객 상세는 404")
+    @DisplayName("없는 이름은 빈 목록, 없는 고객 상세는 404")
     void should_returnEmptyOrNotFound() throws Exception {
-        mockMvc.perform(get("/api/v1/customers")).andExpect(jsonPath("$.content.length()").value(0));
-        mockMvc.perform(get("/api/v1/customers").param("name", "  ")).andExpect(jsonPath("$.totalElements").value(0));
         mockMvc.perform(get("/api/v1/customers").param("name", "아무도없는이름"))
                 .andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(get("/api/v1/customers/999999"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+    }
+
+    private long storeIdOf(String loginId) {
+        return staffRepository.findByLoginId(loginId).orElseThrow().getStore().getId();
+    }
+
+    private long saveCustomer(String name, int seq, Long homeStoreId, LocalDateTime lastVisit) {
+        CustomerDraft draft = CustomerDraft.builder().name(name).nationality(Nationality.DOMESTIC)
+                .phoneEnc(new byte[] {1}).phoneHash(String.format("%064d", 7000 + seq)).phoneLast4("0000")
+                .privacyAgreed(true).age14Confirmed(true).homeStoreId(homeStoreId).source(CustomerSource.STORE).build();
+        LocalDateTime now = LocalDateTime.of(2026, 12, 1, 9, 0);
+        Customer customer = customerRepository.saveAndFlush(Customer.register(draft, now));
+        CustomerSummary summary = CustomerSummary.initial(customer.getId(), 1, now);
+        if (lastVisit != null) {
+            summary.updateVisits(lastVisit, lastVisit);
+        }
+        summaryRepository.saveAndFlush(summary);
+        return customer.getId();
+    }
+
+    private ResultActions listAs(String loginId, String name) throws Exception {
+        var request = get("/api/v1/customers").param("size", "100");
+        if (name != null) {
+            request.param("name", name);
+        }
+        if (loginId != null) {
+            request.header(HttpHeaders.AUTHORIZATION, TestAuth.bearer(staffRepository.findByLoginId(loginId).orElseThrow().getId()));
+        }
+        return mockMvc.perform(request);
+    }
+
+    @Test
+    @DisplayName("이름이 비면 매장 계정·직원은 자기 매장 고객만 최근 방문순으로, 본사는 전체를 받는다")
+    void should_listByRole_when_nameBlank() throws Exception {
+        long gn = storeIdOf("store-gn01");
+        long hd = storeIdOf("store-hd01");
+        long gnOld = saveCustomer("목록테스트 강남오래", 1, gn, LocalDateTime.of(2026, 10, 1, 10, 0));
+        long gnNew = saveCustomer("목록테스트 강남최근", 2, gn, LocalDateTime.of(2026, 12, 5, 10, 0));
+        long gnNone = saveCustomer("목록테스트 강남무방문", 3, gn, null);
+        long hdOne = saveCustomer("목록테스트 홍대", 4, hd, LocalDateTime.of(2026, 12, 9, 10, 0));
+
+        // 매장 계정(강남): 강남 고객만, 최근순 → 기록 없음은 맨 뒤
+        String store = listAs(null, null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<Long> storeIds = ids(store);
+        assertThat(storeIds).containsExactly(gnNew, gnOld, gnNone);
+
+        // 직원(강남 주니어): 같은 목록, 빈 이름(공백)도 같다
+        assertThat(ids(listAs("gn01-junior", "   ").andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString())).containsExactly(gnNew, gnOld, gnNone);
+
+        // 홍대 매장 계정: 홍대 고객만
+        assertThat(ids(listAs("store-hd01", null).andReturn().getResponse().getContentAsString()))
+                .containsExactly(hdOne);
+
+        // 본사: 두 매장 모두, 최근 방문 순서
+        List<Long> hq = ids(listAs("hq", null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(hq).contains(gnNew, gnOld, gnNone, hdOne);
+        assertThat(hq.indexOf(hdOne)).isLessThan(hq.indexOf(gnNew));
+        assertThat(hq.indexOf(gnNew)).isLessThan(hq.indexOf(gnOld));
+        assertThat(hq.indexOf(gnOld)).isLessThan(hq.indexOf(gnNone));
+    }
+
+    @Test
+    @DisplayName("이름을 주면 다른 매장 고객도 찾고, 키오스크는 이름이 비어도 403")
+    void should_searchAcrossStores_andRejectKiosk() throws Exception {
+        long hdOne = saveCustomer("목록테스트 타매장고객", 5, storeIdOf("store-hd01"), null);
+
+        assertThat(ids(listAs(null, "타매장고객").andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString())).containsExactly(hdOne);
+        listAs("gn01-kiosk", null).andExpect(status().isForbidden());
+    }
+
+    private static List<Long> ids(String json) {
+        List<Long> ids = new java.util.ArrayList<>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(json);
+        while (m.find()) {
+            ids.add(Long.parseLong(m.group(1)));
+        }
+        return ids;
     }
 
     @Test

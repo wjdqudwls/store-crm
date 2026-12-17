@@ -32,13 +32,21 @@ class CustomerQueryMapperTest {
     CustomerSummaryRepository summaryRepository;
 
     private Customer save(String name, String last4, Long staffId) {
+        return save(name, last4, staffId, 1L, null);
+    }
+
+    private Customer save(String name, String last4, Long staffId, Long homeStoreId, LocalDateTime lastVisitAt) {
         String hash = String.format("%064d", SEQ.incrementAndGet());
         CustomerDraft draft = CustomerDraft.builder().name(name).nationality(Nationality.DOMESTIC)
                 .phoneEnc(new byte[] {1}).phoneHash(hash).phoneLast4(last4).staffId(staffId)
-                .privacyAgreed(true).age14Confirmed(true).homeStoreId(1L).source(CustomerSource.STORE).build();
+                .privacyAgreed(true).age14Confirmed(true).homeStoreId(homeStoreId).source(CustomerSource.STORE).build();
         LocalDateTime now = LocalDateTime.of(2026, 11, 19, 10, 0);
         Customer customer = customerRepository.saveAndFlush(Customer.register(draft, now));
-        summaryRepository.saveAndFlush(CustomerSummary.initial(customer.getId(), 1, now));
+        CustomerSummary summary = CustomerSummary.initial(customer.getId(), 1, now);
+        if (lastVisitAt != null) {
+            summary.updateVisits(lastVisitAt, lastVisitAt);
+        }
+        summaryRepository.saveAndFlush(summary);
         return customer;
     }
 
@@ -90,6 +98,57 @@ class CustomerQueryMapperTest {
 
         assertThat(mapper.searchByName("50!%", 20, 0)).extracting(CustomerListRow::name)
                 .containsExactly("와일드 50%할인");
+    }
+
+    private static final long STORE_A = 9001L;
+    private static final long STORE_B = 9002L;
+
+    @Test
+    @DisplayName("매장 ID를 주면 그 매장 고객만 최근 방문순으로 나오고, 방문 기록이 없으면 맨 뒤다")
+    void should_listOnlyMyStore_orderedByLastVisit_nullsLast() {
+        Customer old = save("매장목록 오래전", "0001", null, STORE_A, LocalDateTime.of(2026, 10, 1, 10, 0));
+        Customer recent = save("매장목록 최근", "0002", null, STORE_A, LocalDateTime.of(2026, 12, 1, 10, 0));
+        Customer never1 = save("매장목록 기록없음1", "0003", null, STORE_A, null);
+        Customer never2 = save("매장목록 기록없음2", "0004", null, STORE_A, null);
+        save("매장목록 다른매장", "0005", null, STORE_B, LocalDateTime.of(2026, 12, 10, 10, 0));
+
+        List<CustomerListRow> rows = mapper.listByStore(STORE_A, 20, 0);
+
+        // 방문 최근순 → 기록 없는 고객은 맨 뒤, 같은 값끼리는 id가 큰 순
+        assertThat(rows).extracting(CustomerListRow::id)
+                .containsExactly(recent.getId(), old.getId(), never2.getId(), never1.getId());
+        assertThat(mapper.countByStore(STORE_A)).isEqualTo(4);
+        assertThat(mapper.countByStore(STORE_B)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("매장 ID가 없으면(본사) 모든 매장 고객이 나온다")
+    void should_listAllStores_when_storeIdNull() {
+        Customer a = save("본사목록 가", "0001", null, STORE_A, LocalDateTime.of(2026, 12, 1, 10, 0));
+        Customer b = save("본사목록 나", "0002", null, STORE_B, LocalDateTime.of(2026, 12, 2, 10, 0));
+        Customer none = save("본사목록 다", "0003", null, null, null);
+
+        List<Long> ids = mapper.listByStore(null, 100, 0).stream().map(CustomerListRow::id).toList();
+
+        assertThat(ids).contains(a.getId(), b.getId(), none.getId());
+        assertThat(ids.indexOf(b.getId())).isLessThan(ids.indexOf(a.getId()));
+        assertThat(ids.indexOf(none.getId())).isGreaterThan(ids.indexOf(a.getId()));
+        assertThat(mapper.countByStore(null)).isGreaterThanOrEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("매장 목록도 limit와 offset으로 나눠 읽는다")
+    void should_pageStoreList() {
+        for (int i = 1; i <= 3; i++) {
+            save("매장페이지 " + i, "000" + i, null, STORE_A, LocalDateTime.of(2026, 12, i, 10, 0));
+        }
+
+        List<CustomerListRow> first = mapper.listByStore(STORE_A, 2, 0);
+        List<CustomerListRow> second = mapper.listByStore(STORE_A, 2, 2);
+
+        assertThat(first).extracting(CustomerListRow::name).containsExactly("매장페이지 3", "매장페이지 2");
+        assertThat(second).extracting(CustomerListRow::name).containsExactly("매장페이지 1");
+        assertThat(mapper.countByStore(STORE_A)).isEqualTo(3);
     }
 
     @Test

@@ -29,4 +29,23 @@
     WHERE c.name LIKE CONCAT('%', #{name}, '%') ESCAPE '!'
   </select>
 
+  <select id="listByStore" resultMap="listRow">
+    SELECT c.id, c.name, c.phone_last4, s.current_grade, s.last_visit_at, c.staff_id
+    FROM customer c
+    JOIN customer_summary s ON s.customer_id = c.id
+    <where>
+      <if test="storeId != null">c.home_store_id = #{storeId}</if>
+    </where>
+    ORDER BY (s.last_visit_at IS NULL), s.last_visit_at DESC, c.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countByStore" resultType="long">
+    SELECT COUNT(*)
+    FROM customer c
+    <where>
+      <if test="storeId != null">c.home_store_id = #{storeId}</if>
+    </where>
+  </select>
+
 </mapper>

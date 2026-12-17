@@ -22,6 +22,7 @@ export async function collect() {
   out.sizes = await pub.getSizes()
   out.joinInfo = await pub.getJoinInfo('GN01')
   out.customerSearchItem = (await customers.searchCustomers('김')).content[0]
+  out.customerSearchPageNoName = await customers.searchCustomers('')
   out.customerDetail = await customers.getCustomer(1024)
   out.todayItem = (await customers.getToday()).content[0]
   out.followUpItem = (await customers.getFollowUps(1024)).content[0]

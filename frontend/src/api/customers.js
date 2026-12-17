@@ -14,9 +14,10 @@ export const createCustomer = (body) =>
 export const updateCustomer = (id, body) =>
   fake ? fake().then((m) => m.updateCustomer(id, body)) : http.patch(`/customers/${id}`, body)
 
+/** GET /customers?name=&page=&size= (03 4.3). 이름이 비면 내 매장(본사는 전체) 고객을 최근 방문순으로 20명씩 준다 */
 export const searchCustomers = (name, page = 0, size = 20) =>
   fake
-    ? fake().then((m) => m.searchCustomers(name))
+    ? fake().then((m) => m.searchCustomers(name, page, size))
     : http.get('/customers', { params: { name, page, size } })
 
 export const getCustomer = (id, { includeAddress = false } = {}) =>

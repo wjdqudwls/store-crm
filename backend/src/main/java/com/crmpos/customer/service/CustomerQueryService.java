@@ -3,6 +3,8 @@ package com.crmpos.customer.service;
 import com.crmpos.common.crypto.AesGcmCipher;
 import com.crmpos.common.domain.Staff;
 import com.crmpos.common.domain.Store;
+import com.crmpos.common.domain.StaffRole;
+import com.crmpos.common.security.CurrentAccount;
 import com.crmpos.common.error.BusinessException;
 import com.crmpos.common.error.ErrorCode;
 import com.crmpos.common.repository.StaffRepository;
@@ -56,16 +58,28 @@ public class CustomerQueryService {
     private final StoreRepository storeRepository;
     private final AesGcmCipher cipher;
 
-    /** 이름이 비어 있으면 전체를 내보내지 않고 빈 목록이다. */
+    /**
+     * 이름이 있으면 브랜드 전체에서 부분 일치로 찾는다(이름순). 이름이 비거나 공백이면 내 매장 고객(본사는 전체)을 최근 방문순으로
+     * 보여 준다. 매장 ID가 없는 매장·직원 계정은 전체를 내보내지 않고 빈 목록이다.
+     */
     @Transactional(readOnly = true)
-    public PageResponse<CustomerListItem> search(String name, int page, int size) {
+    public PageResponse<CustomerListItem> search(String name, int page, int size, CurrentAccount account) {
         String keyword = name == null ? "" : name.trim();
+        List<CustomerListRow> rows;
+        long total;
         if (keyword.isEmpty()) {
-            return PageResponse.of(List.of(), page, size, 0);
+            boolean hq = account.role() == StaffRole.HQ;
+            if (!hq && account.storeId() == null) {
+                return PageResponse.of(List.of(), page, size, 0);
+            }
+            Long storeId = hq ? null : account.storeId();
+            rows = queryMapper.listByStore(storeId, size, page * size);
+            total = queryMapper.countByStore(storeId);
+        } else {
+            String escaped = escapeLike(keyword);
+            rows = queryMapper.searchByName(escaped, size, page * size);
+            total = queryMapper.countByName(escaped);
         }
-        String escaped = escapeLike(keyword);
-        List<CustomerListRow> rows = queryMapper.searchByName(escaped, size, page * size);
-        long total = queryMapper.countByName(escaped);
         Map<Long, String> staffNames = staffNames(rows.stream().map(CustomerListRow::staffId).toList());
         List<CustomerListItem> items = rows.stream()
                 .map(row -> CustomerListItem.from(row, row.staffId() == null ? null : staffNames.get(row.staffId())))

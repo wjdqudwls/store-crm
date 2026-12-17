@@ -42,6 +42,15 @@ const page = (item) => ({
   totalPages: 'number',
 })
 
+const customerSearchItem = {
+  id: 'number',
+  name: 'string',
+  phoneMasked: 'string',
+  grade: 'string',
+  lastVisitAt: 'string|null',
+  staffName: 'string|null',
+}
+
 export const shapes = {
   /** 4.12 오늘 판매 요약 */
   dailySummary: [
@@ -181,14 +190,10 @@ export const shapes = {
   },
 
   /** 4.3 고객 검색 항목 */
-  customerSearchItem: {
-    id: 'number',
-    name: 'string',
-    phoneMasked: 'string',
-    grade: 'string',
-    lastVisitAt: 'string|null',
-    staffName: 'string|null',
-  },
+  customerSearchItem,
+
+  /** 4.3 이름 없이 찾기: 내 매장(본사는 전체) 고객, 최근 방문순, 20명씩 (CUS-01). 항목 칸은 이름 검색과 같다 */
+  customerSearchPageNoName: page(customerSearchItem),
 
   /** 4.4 고객 상세 */
   customerDetail: {
