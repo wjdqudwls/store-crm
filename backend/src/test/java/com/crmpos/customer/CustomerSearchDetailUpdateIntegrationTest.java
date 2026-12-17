@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 class CustomerSearchDetailUpdateIntegrationTest {
 
     private static final String REGISTER = """
-            {"name":"통합 김하늘","phone":"010-2943-4821","nationality":"DOMESTIC",
+            {"name":"통합 김하늘","phone":"010-0000-4821","nationality":"DOMESTIC",
              "agreements":{"privacy":true,"age14":true,"marketingSms":true,"marketingKakao":false},
              "birthYear":1991,"birthMd":"0314",
              "address":{"sido":"서울","gu":"강남구","detail":"테헤란로 123 401호"},"gender":"F",
@@ -72,7 +72,7 @@ class CustomerSearchDetailUpdateIntegrationTest {
         mockMvc.perform(get("/api/v1/customers/" + id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("통합 김하늘"))
-                .andExpect(jsonPath("$.phone").value("010-2943-4821"))
+                .andExpect(jsonPath("$.phone").value("010-0000-4821"))
                 .andExpect(jsonPath("$.homeStore.name").value("강남점"))
                 .andExpect(jsonPath("$.staff").value((Object) null))
                 .andExpect(jsonPath("$.grade.current").value("NORMAL"))
@@ -118,7 +118,7 @@ class CustomerSearchDetailUpdateIntegrationTest {
                 .filter(s -> s.getLoginId().equals("gn01-senior")).findFirst().orElseThrow().getId();
 
         update(id, """
-                {"name":"통합 김하나","phone":"010-2943-4821","nationality":"DOMESTIC","gender":"F",
+                {"name":"통합 김하나","phone":"010-0000-4821","nationality":"DOMESTIC","gender":"F",
                  "address":{"sido":"서울","gu":"서초구","detail":"서초대로 1"},
                  "sizes":{"outer":"95"},"contactChannel":"SMS","staffId":%d,
                  "marketing":{"sms":false,"kakao":true}}""".formatted(staffId))
@@ -142,21 +142,21 @@ class CustomerSearchDetailUpdateIntegrationTest {
     @DisplayName("번호를 바꾸면 뒷자리가 바뀌고, 다른 고객의 번호로 바꾸면 409로 막힌다")
     void should_changePhoneOrReject() throws Exception {
         long first = registerAndGetId(REGISTER);
-        long second = registerAndGetId(REGISTER.replace("010-2943-4821", "010-1111-0937").replace("통합 김하늘", "통합 박도윤"));
+        long second = registerAndGetId(REGISTER.replace("010-0000-4821", "010-0000-0937").replace("통합 김하늘", "통합 박도윤"));
         String body = """
                 {"name":"통합 김하늘","phone":"%s","nationality":"DOMESTIC","marketing":{"sms":true,"kakao":false}}""";
 
-        update(first, body.formatted("010-5555-7777")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phone").value("010-5555-7777"));
+        update(first, body.formatted("010-0000-7777")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.phone").value("010-0000-7777"));
         mockMvc.perform(get("/api/v1/customers").param("name", "통합 김하늘"))
                 .andExpect(jsonPath("$.content[0].phoneMasked").value("****-7777"));
 
-        update(first, body.formatted("+82 10 1111 0937")).andExpect(status().isConflict())
+        update(first, body.formatted("+82 10 0000 0937")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_PHONE_DUPLICATED"))
                 .andExpect(jsonPath("$.details.customerId").value(second))
                 .andExpect(jsonPath("$.details.name").value("통합 박도윤"));
         // 막힌 뒤에도 원래 번호가 그대로다
-        mockMvc.perform(get("/api/v1/customers/" + first)).andExpect(jsonPath("$.phone").value("010-5555-7777"));
+        mockMvc.perform(get("/api/v1/customers/" + first)).andExpect(jsonPath("$.phone").value("010-0000-7777"));
     }
 
     @Test
@@ -171,7 +171,7 @@ class CustomerSearchDetailUpdateIntegrationTest {
         mockMvc.perform(patch("/api/v1/customers/" + id).header(HttpHeaders.AUTHORIZATION, TestAuth.bearer(staffAccount))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"x","phone":"010-2943-4821","marketing":{"sms":false,"kakao":false}}"""))
+                                {"name":"x","phone":"010-0000-4821","marketing":{"sms":false,"kakao":false}}"""))
                 .andExpect(status().isForbidden());
         assertThat(customerRepository.findById(id).orElseThrow().getName()).isEqualTo("통합 김하늘");
     }

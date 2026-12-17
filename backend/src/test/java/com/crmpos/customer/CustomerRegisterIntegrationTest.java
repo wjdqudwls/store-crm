@@ -42,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 class CustomerRegisterIntegrationTest {
 
     private static final String BODY = """
-            {"name":"김하늘","phone":"010-2943-4821","nationality":"DOMESTIC",
+            {"name":"김하늘","phone":"010-0000-4821","nationality":"DOMESTIC",
              "agreements":{"privacy":true,"age14":true,"marketingSms":true,"marketingKakao":false},
              "birthYear":1991,"birthMd":"0314",
              "address":{"sido":"서울","gu":"강남구","detail":"테헤란로 123 401호"},"gender":"F",
@@ -78,8 +78,8 @@ class CustomerRegisterIntegrationTest {
                 .andExpect(jsonPath("$.name").value("김하늘"))
                 .andExpect(jsonPath("$.phoneMasked").value("****-4821"));
 
-        Customer customer = customerRepository.findByPhoneHash(hasher.hash("+821029434821")).orElseThrow();
-        assertThat(cipher.decrypt(customer.getPhoneEnc())).isEqualTo("+821029434821");
+        Customer customer = customerRepository.findByPhoneHash(hasher.hash("+821000004821")).orElseThrow();
+        assertThat(cipher.decrypt(customer.getPhoneEnc())).isEqualTo("+821000004821");
         assertThat(cipher.decrypt(customer.getAddressDetailEnc())).isEqualTo("테헤란로 123 401호");
         assertThat(customer.getPhoneLast4()).isEqualTo("4821");
         assertThat(customer.getHomeStoreId()).isEqualTo(storeRepository.findByCode("GN01").orElseThrow().getId());
@@ -106,9 +106,9 @@ class CustomerRegisterIntegrationTest {
 
         String phoneEnc = new String((byte[]) row.get("phone_enc"), StandardCharsets.ISO_8859_1);
         String addressEnc = new String((byte[]) row.get("address_detail_enc"), StandardCharsets.ISO_8859_1);
-        assertThat(phoneEnc).doesNotContain("1029434821").doesNotContain("010");
+        assertThat(phoneEnc).doesNotContain("1000004821").doesNotContain("010");
         assertThat(addressEnc).doesNotContain("401");
-        assertThat(row.get("phone_hash").toString()).hasSize(64).doesNotContain("2943");
+        assertThat(row.get("phone_hash").toString()).hasSize(64).doesNotContain("0000-4821").doesNotContain("00004821");
     }
 
     @Test
@@ -116,7 +116,7 @@ class CustomerRegisterIntegrationTest {
     void should_return409_when_samePhoneRegisteredAgain() throws Exception {
         register(BODY).andExpect(status().isCreated());
 
-        register(BODY.replace("010-2943-4821", "+82 10 2943 4821").replace("김하늘", "다른이름"))
+        register(BODY.replace("010-0000-4821", "+82 10 0000 4821").replace("김하늘", "다른이름"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_PHONE_DUPLICATED"))
                 .andExpect(jsonPath("$.details.name").value("김하늘"))
@@ -155,7 +155,7 @@ class CustomerRegisterIntegrationTest {
         // 홍대점 매장 계정으로 강남점 직원을 고르면 400
         mockMvc.perform(post("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, TestAuth.bearer(hongdaeStore))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(BODY.replace("010-2943-4821", "010-1111-2222")
+                        .content(BODY.replace("010-0000-4821", "010-0000-9222")
                                 .replace("\"gender\":\"F\"", "\"gender\":\"F\",\"staffId\":" + gangnamStaff)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("staffId"));
@@ -170,16 +170,16 @@ class CustomerRegisterIntegrationTest {
         register(BODY);
         register(BODY);
         register(BODY.replace("\"privacy\":true", "\"privacy\":false"));
-        register(BODY.replace("010-2943-4821", "010-XXXX-4821"));
+        register(BODY.replace("010-0000-4821", "010-XXXX-4821"));
 
-        assertThat(output.getAll()).doesNotContain("2943").doesNotContain("김하늘").doesNotContain("테헤란로")
-                .doesNotContain("1029434821").doesNotContain("010-XXXX");
+        assertThat(output.getAll()).doesNotContain("0000-4821").doesNotContain("00004821").doesNotContain("김하늘").doesNotContain("테헤란로")
+                .doesNotContain("1000004821").doesNotContain("010-XXXX");
     }
 
     @Test
     @DisplayName("동의를 안 하고 전화번호도 틀리게 보내면 두 오류가 한 응답에 함께 온다")
     void should_returnAllFieldErrorsTogether() throws Exception {
-        register(BODY.replace("\"privacy\":true", "\"privacy\":false").replace("010-2943-4821", "abc"))
+        register(BODY.replace("\"privacy\":true", "\"privacy\":false").replace("010-0000-4821", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.fieldErrors.length()").value(2))

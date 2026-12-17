@@ -68,7 +68,7 @@ class CustomerUpdateServiceTest {
     void setUp() {
         service = new CustomerUpdateService(customerRepository, customerWriter, queryService, staffRepository,
                 cipher, hasher, jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator());
-        existing = customer(1024L, "김하늘", "+821029434821", 3L);
+        existing = customer(1024L, "김하늘", "+821000004821", 3L);
         lenient().when(customerRepository.findById(1024L)).thenReturn(Optional.of(existing));
         lenient().when(queryService.get(1024L, false)).thenReturn(mock(CustomerDetailResponse.class));
     }
@@ -104,7 +104,7 @@ class CustomerUpdateServiceTest {
     void should_throw404_when_customerMissing() {
         given(customerRepository.findById(99L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(99L, request("김하늘", "010-2943-4821", null), STORE))
+        assertThatThrownBy(() -> service.update(99L, request("김하늘", "010-0000-4821", null), STORE))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CUSTOMER_NOT_FOUND));
     }
@@ -112,7 +112,7 @@ class CustomerUpdateServiceTest {
     @Test
     @DisplayName("번호를 그대로 두면 중복 확인 없이 이미 저장된 암호문을 다시 쓴다")
     void should_reuseEncryptedPhone_when_phoneUnchanged() {
-        service.update(1024L, request("김하나", "+82 10 2943 4821", null), STORE);
+        service.update(1024L, request("김하나", "+82 10 0000 4821", null), STORE);
 
         ArgumentCaptor<CustomerDraft> captor = ArgumentCaptor.forClass(CustomerDraft.class);
         verify(customerWriter).update(eq(1024L), captor.capture(), any());
@@ -124,24 +124,24 @@ class CustomerUpdateServiceTest {
     @Test
     @DisplayName("번호를 바꾸면 새 번호로 암호화·해시하고 뒷자리도 바뀐다")
     void should_encryptNewPhone_when_phoneChanged() {
-        given(customerRepository.findByPhoneHash(hasher.hash("+821099990937"))).willReturn(Optional.empty());
+        given(customerRepository.findByPhoneHash(hasher.hash("+821000001937"))).willReturn(Optional.empty());
 
-        service.update(1024L, request("김하늘", "010-9999-0937", null), STORE);
+        service.update(1024L, request("김하늘", "010-0000-1937", null), STORE);
 
         ArgumentCaptor<CustomerDraft> captor = ArgumentCaptor.forClass(CustomerDraft.class);
         verify(customerWriter).update(eq(1024L), captor.capture(), any());
-        assertThat(cipher.decrypt(captor.getValue().phoneEnc())).isEqualTo("+821099990937");
-        assertThat(captor.getValue().phoneLast4()).isEqualTo("0937");
-        assertThat(captor.getValue().phoneHash()).isEqualTo(hasher.hash("+821099990937"));
+        assertThat(cipher.decrypt(captor.getValue().phoneEnc())).isEqualTo("+821000001937");
+        assertThat(captor.getValue().phoneLast4()).isEqualTo("1937");
+        assertThat(captor.getValue().phoneHash()).isEqualTo(hasher.hash("+821000001937"));
     }
 
     @Test
     @DisplayName("바꾼 번호가 다른 고객 것이면 바꾸지 않고 409에 그 고객을 알려 준다")
     void should_throw409_when_phoneBelongsToOtherCustomer() {
-        Customer other = customer(2310L, "박도윤", "+821011110937", 3L);
-        given(customerRepository.findByPhoneHash(hasher.hash("+821011110937"))).willReturn(Optional.of(other));
+        Customer other = customer(2310L, "박도윤", "+821000000937", 3L);
+        given(customerRepository.findByPhoneHash(hasher.hash("+821000000937"))).willReturn(Optional.of(other));
 
-        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-1111-0937", null), STORE))
+        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-0000-0937", null), STORE))
                 .isInstanceOfSatisfying(BusinessException.class, e -> {
                     assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CUSTOMER_PHONE_DUPLICATED);
                     assertThat(e.getDetails()).isEqualTo(Map.of("customerId", 2310L, "name", "박도윤",
@@ -153,12 +153,12 @@ class CustomerUpdateServiceTest {
     @Test
     @DisplayName("저장 중 UNIQUE에 걸려도 먼저 그 번호를 가진 고객으로 409를 준다")
     void should_throw409_when_uniqueViolationOnUpdate() {
-        Customer winner = customer(2310L, "박도윤", "+821011110937", 3L);
-        given(customerRepository.findByPhoneHash(hasher.hash("+821011110937")))
+        Customer winner = customer(2310L, "박도윤", "+821000000937", 3L);
+        given(customerRepository.findByPhoneHash(hasher.hash("+821000000937")))
                 .willReturn(Optional.empty()).willReturn(Optional.of(winner));
         given(customerWriter.update(any(), any(), any())).willThrow(new DataIntegrityViolationException("dup"));
 
-        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-1111-0937", null), STORE))
+        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-0000-0937", null), STORE))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CUSTOMER_PHONE_DUPLICATED));
     }
@@ -180,9 +180,9 @@ class CustomerUpdateServiceTest {
         given(staffRepository.findById(12L)).willReturn(Optional.of(inStore));
         given(staffRepository.findById(13L)).willReturn(Optional.of(otherStore));
 
-        service.update(1024L, request("김하늘", "010-2943-4821", 12L), STORE);
-        service.update(1024L, request("김하늘", "010-2943-4821", 12L), HQ);
-        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-2943-4821", 13L), HQ))
+        service.update(1024L, request("김하늘", "010-0000-4821", 12L), STORE);
+        service.update(1024L, request("김하늘", "010-0000-4821", 12L), HQ);
+        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-0000-4821", 13L), HQ))
                 .isInstanceOfSatisfying(ValidationFailedException.class, e ->
                         assertThat(e.getFieldErrors()).extracting(FieldError::field).containsExactly("staffId"));
     }
@@ -192,7 +192,7 @@ class CustomerUpdateServiceTest {
     void should_throw404_when_staffMissing() {
         given(staffRepository.findById(404L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-2943-4821", 404L), STORE))
+        assertThatThrownBy(() -> service.update(1024L, request("김하늘", "010-0000-4821", 404L), STORE))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.STAFF_NOT_FOUND));
     }
@@ -200,7 +200,7 @@ class CustomerUpdateServiceTest {
     @Test
     @DisplayName("수정 입력 검사는 등록과 같다: 사이즈·이름·생일")
     void should_applySameInputRules() {
-        CustomerUpdateRequest body = new CustomerUpdateRequest(" ", "Kim", "010-2943-4821", Nationality.DOMESTIC, 1899,
+        CustomerUpdateRequest body = new CustomerUpdateRequest(" ", "Kim", "010-0000-4821", Nationality.DOMESTIC, 1899,
                 "0230", null, com.crmpos.common.type.Gender.F, null,
                 new CustomerRegisterRequest.Sizes(null, "110", null, null), null, null,
                 new CustomerUpdateRequest.Marketing(false, false));

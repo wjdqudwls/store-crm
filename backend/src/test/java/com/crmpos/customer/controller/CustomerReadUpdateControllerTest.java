@@ -37,7 +37,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class CustomerReadUpdateControllerTest {
 
     private static final String PATCH_BODY = """
-            {"name":"김하늘","phone":"010-2943-4821","nationality":"DOMESTIC","gender":"F",
+            {"name":"김하늘","phone":"010-0000-4821","nationality":"DOMESTIC","gender":"F",
              "marketing":{"sms":true,"kakao":false}}""";
 
     @Autowired
@@ -63,7 +63,7 @@ class CustomerReadUpdateControllerTest {
 
     private static CustomerDetailResponse detail() {
         return new CustomerDetailResponse(1024L, "김하늘", null, com.crmpos.customer.domain.Nationality.DOMESTIC,
-                "010-2943-4821", null, new CustomerDetailResponse.Ref(1L, "강남점"), null,
+                "010-0000-4821", null, new CustomerDetailResponse.Ref(1L, "강남점"), null,
                 new CustomerDetailResponse.Grade(GradeCode.NORMAL, GradeCode.NORMAL, GradeCode.NORMAL, "CONFIRMED",
                         "26/27", 0, 0, 0, 0, 0, 0, 1, null),
                 new CustomerDetailResponse.Stats(null, null, 0, 0),
@@ -112,7 +112,7 @@ class CustomerReadUpdateControllerTest {
         given(queryService.get(1024L, true)).willReturn(detail());
 
         mockMvc.perform(get("/api/v1/customers/1024")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.phone").value("010-2943-4821"))
+                .andExpect(jsonPath("$.phone").value("010-0000-4821"))
                 .andExpect(jsonPath("$.grade.season").value("26/27"))
                 .andExpect(jsonPath("$.addressDetail").doesNotExist());
         mockMvc.perform(get("/api/v1/customers/1024").param("include", "address")).andExpect(status().isOk());
@@ -167,11 +167,11 @@ class CustomerReadUpdateControllerTest {
     @Test
     @DisplayName("응답·수정 요청 record의 toString은 개인정보를 보이지 않는다")
     void should_maskPersonalData_inToString() {
-        CustomerUpdateRequest request = new CustomerUpdateRequest("김하늘", null, "010-2943-4821", null, null, null,
+        CustomerUpdateRequest request = new CustomerUpdateRequest("김하늘", null, "010-0000-4821", null, null, null,
                 new CustomerRegisterRequest.Address("서울", "강남구", "테헤란로 1"), null, null, null, null, null,
                 new CustomerUpdateRequest.Marketing(true, true));
 
-        assertThat(request.toString()).doesNotContain("김하늘").doesNotContain("2943");
-        assertThat(detail().toString()).doesNotContain("김하늘").doesNotContain("2943");
+        assertThat(request.toString()).doesNotContain("김하늘").doesNotContain("0000-4821").doesNotContain("00004821");
+        assertThat(detail().toString()).doesNotContain("김하늘").doesNotContain("0000-4821").doesNotContain("00004821");
     }
 }

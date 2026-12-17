@@ -22,9 +22,9 @@ class AesGcmCipherTest {
     @Test
     @DisplayName("암호화한 뒤 복호화하면 원래 값이 나온다")
     void should_roundTrip_when_encryptThenDecrypt() {
-        byte[] encrypted = cipher.encrypt("+821029434821");
+        byte[] encrypted = cipher.encrypt("+821000004821");
 
-        assertThat(cipher.decrypt(encrypted)).isEqualTo("+821029434821");
+        assertThat(cipher.decrypt(encrypted)).isEqualTo("+821000004821");
     }
 
     @Test
@@ -36,21 +36,21 @@ class AesGcmCipherTest {
     @Test
     @DisplayName("암호문에는 평문이 그대로 들어 있지 않다")
     void should_notContainPlaintext_when_encrypted() {
-        byte[] encrypted = cipher.encrypt("+821029434821");
+        byte[] encrypted = cipher.encrypt("+821000004821");
 
-        assertThat(new String(encrypted, StandardCharsets.ISO_8859_1)).doesNotContain("1029434821");
+        assertThat(new String(encrypted, StandardCharsets.ISO_8859_1)).doesNotContain("1000004821");
     }
 
     @Test
     @DisplayName("같은 값을 두 번 암호화하면 암호문이 서로 다르다 (매번 새 IV)")
     void should_differEachTime_when_sameValueEncrypted() {
-        assertThat(cipher.encrypt("+821029434821")).isNotEqualTo(cipher.encrypt("+821029434821"));
+        assertThat(cipher.encrypt("+821000004821")).isNotEqualTo(cipher.encrypt("+821000004821"));
     }
 
     @Test
     @DisplayName("암호문이 바뀌면 복호화가 실패한다 (GCM 검증)")
     void should_fail_when_ciphertextTampered() {
-        byte[] encrypted = cipher.encrypt("+821029434821");
+        byte[] encrypted = cipher.encrypt("+821000004821");
         encrypted[encrypted.length - 1] ^= 1;
 
         assertThatThrownBy(() -> cipher.decrypt(encrypted)).isInstanceOf(IllegalStateException.class);
@@ -59,7 +59,7 @@ class AesGcmCipherTest {
     @Test
     @DisplayName("다른 키로는 복호화할 수 없다")
     void should_fail_when_wrongKey() {
-        byte[] encrypted = cipher.encrypt("+821029434821");
+        byte[] encrypted = cipher.encrypt("+821000004821");
         AesGcmCipher other = new AesGcmCipher(key(32, 9));
 
         assertThatThrownBy(() -> other.decrypt(encrypted)).isInstanceOf(IllegalStateException.class);
@@ -76,11 +76,11 @@ class AesGcmCipherTest {
     @Test
     @DisplayName("에러 메시지에 키나 평문이 들어 있지 않다")
     void should_notLeakSecrets_when_decryptFails() {
-        byte[] encrypted = cipher.encrypt("+821029434821");
+        byte[] encrypted = cipher.encrypt("+821000004821");
         encrypted[5] ^= 1;
 
         assertThatThrownBy(() -> cipher.decrypt(encrypted))
-                .hasMessageNotContaining("1029434821")
+                .hasMessageNotContaining("1000004821")
                 .hasMessageNotContaining(key(32, 7));
     }
 }

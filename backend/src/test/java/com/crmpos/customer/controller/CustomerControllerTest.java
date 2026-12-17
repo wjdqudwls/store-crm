@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class CustomerControllerTest {
 
     private static final String BODY = """
-            {"name":"김하늘","phone":"010-2943-4821","nationality":"DOMESTIC",
+            {"name":"김하늘","phone":"010-0000-4821","nationality":"DOMESTIC",
              "agreements":{"privacy":true,"age14":true,"marketingSms":true,"marketingKakao":false},
              "address":{"sido":"서울","gu":"강남구","detail":"테헤란로 123 401호"},"gender":"F",
              "sizes":{"top":"M","outer":"90","bottom":"26","shoes":"240"}}""";
@@ -122,19 +122,19 @@ class CustomerControllerTest {
                 new ValidationFailedException(List.of(new FieldError("phone", "전화번호 형식이 올바르지 않습니다."))));
         register(BODY);
         register(BODY.replace("\"privacy\":true", "\"privacy\":false"));
-        register("{broken " + "010-2943-4821");
+        register("{broken " + "010-0000-4821");
 
-        assertThat(output.getAll()).doesNotContain("2943").doesNotContain("김하늘").doesNotContain("테헤란로");
+        assertThat(output.getAll()).doesNotContain("0000-4821").doesNotContain("00004821").doesNotContain("김하늘").doesNotContain("테헤란로");
     }
 
     @Test
     @DisplayName("요청 record의 toString은 개인정보를 보이지 않는다")
     void should_maskPersonalData_when_requestToString() {
-        CustomerRegisterRequest request = new CustomerRegisterRequest("김하늘", null, "010-2943-4821", null,
+        CustomerRegisterRequest request = new CustomerRegisterRequest("김하늘", null, "010-0000-4821", null,
                 new CustomerRegisterRequest.Agreements(true, true, true, true), 1991, "0314",
                 new CustomerRegisterRequest.Address("서울", "강남구", "테헤란로 123 401호"), null, null, null, null, null);
 
-        assertThat(request.toString()).doesNotContain("김하늘").doesNotContain("2943").doesNotContain("테헤란로");
+        assertThat(request.toString()).doesNotContain("김하늘").doesNotContain("0000-4821").doesNotContain("00004821").doesNotContain("테헤란로");
         assertThat(request.address().toString()).doesNotContain("테헤란로").doesNotContain("강남구");
     }
 }
