@@ -24,15 +24,33 @@ const searched = ref('')
 const loading = ref(false)
 const inputRef = ref()
 const { error, retrying, run } = useLoadError()
+// 이름 없이 찾으면 내 매장(본사는 전체) 고객을 최근 방문순으로 20명씩 (CUS-01)
+const page = ref(0)
+const totalPages = ref(1)
+const total = ref(0)
 
 async function search() {
   const q = name.value.trim()
-  if (!q) return
   loading.value = true
-  router.replace({ query: { name: q } })
+  router.replace({ query: q ? { name: q } : {} })
   await run(async () => {
-    results.value = (await searchCustomers(q)).content
+    const res = await searchCustomers(q, 0)
+    results.value = res.content
+    page.value = res.page
+    totalPages.value = res.totalPages
+    total.value = res.totalElements
     searched.value = q
+  })
+  loading.value = false
+}
+
+async function more() {
+  loading.value = true
+  await run(async () => {
+    const res = await searchCustomers(searched.value, page.value + 1)
+    results.value = [...results.value, ...res.content]
+    page.value = res.page
+    totalPages.value = res.totalPages
   })
   loading.value = false
 }
@@ -74,7 +92,7 @@ function open(c) {
           id="cl-name"
           ref="inputRef"
           v-model="name"
-          placeholder="고객 이름 입력 후 Enter (일부만 입력해도 찾습니다)"
+          placeholder="고객 이름 입력 후 Enter (비우면 내 매장 고객 목록)"
           clearable
           class="clist__name"
         />
@@ -105,7 +123,10 @@ function open(c) {
       </p>
 
       <section v-if="results.length && !isPhone" class="card clist__table">
-        <p class="muted">{{ results.length }}명 · 줄을 누르면 고객 상세</p>
+        <p class="muted">
+          {{ searched ? `${results.length}명` : `내 매장 고객 ${total}명 · 최근 방문순` }} · 줄을
+          누르면 고객 상세
+        </p>
         <el-table :data="results" row-class-name="clickable-row" @row-click="open">
           <el-table-column prop="name" label="고객명" min-width="120" />
           <el-table-column prop="phoneMasked" label="연락처" width="120" />
@@ -138,8 +159,13 @@ function open(c) {
         </li>
       </ul>
 
-      <div v-else class="clist__empty">
-        <p>'{{ searched }}' 고객이 없습니다.</p>
+      <div v-if="results.length && page + 1 < totalPages" class="clist__more">
+        <el-button :loading="loading" @click="more">더보기</el-button>
+      </div>
+
+      <div v-else-if="!results.length" class="clist__empty">
+        <p v-if="searched">'{{ searched }}' 고객이 없습니다.</p>
+        <p v-else>이 매장에 등록된 고객이 없습니다.</p>
         <el-button
           v-if="session.isStore"
           type="primary"
@@ -151,7 +177,10 @@ function open(c) {
       </div>
     </template>
 
-    <p v-else-if="isPhone" class="clist__hint">이름 일부만 입력해도 찾습니다. 예: 김하늘, 오세진</p>
+    <p v-else-if="isPhone" class="clist__hint">
+      이름 일부만 입력해도 찾습니다. 예: 김하늘, 오세진. 이름을 비우고 찾으면 내 매장 고객이
+      나옵니다.
+    </p>
   </div>
 </template>
 
@@ -232,6 +261,10 @@ function open(c) {
 }
 .crow__go {
   color: var(--color-text-muted);
+}
+.clist__more {
+  display: flex;
+  justify-content: center;
 }
 .clist__empty {
   padding: 24px;
