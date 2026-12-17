@@ -50,13 +50,13 @@ class GlobalExceptionHandlerTest {
     void should_return400_when_malformedJson() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/test/validate")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"김하늘\", \"phone\": 010-2943-4821"))
+                        .content("{\"name\":\"김하늘\", \"phone\": 010-0000-4821"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andReturn();
 
         String body = result.getResponse().getContentAsString();
-        assertThat(body).doesNotContain("2943").doesNotContain("김하늘");
+        assertThat(body).doesNotContain("0000-4821").doesNotContain("00004821").doesNotContain("김하늘");
     }
 
     @Test
@@ -149,13 +149,13 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("요청 로그에는 메서드·경로·상태·시간·traceId만 남는다")
     void should_logOnlySafeFields_when_request(CapturedOutput output) throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/v1/test/ok?phone=010-2943-4821")).andReturn();
+        MvcResult result = mockMvc.perform(get("/api/v1/test/ok?phone=010-0000-4821")).andReturn();
         String traceId = result.getResponse().getHeader("X-Trace-Id");
 
         assertThat(output.getAll())
                 .contains("GET /api/v1/test/ok 200")
                 .contains("traceId=" + traceId)
-                .doesNotContain("2943");
+                .doesNotContain("0000-4821").doesNotContain("00004821");
     }
 
     @Test
@@ -187,7 +187,7 @@ class GlobalExceptionHandlerTest {
 
         assertThat(output.getAll())
                 .contains("DataIntegrityViolationException")
-                .doesNotContain("2943");
+                .doesNotContain("0000-4821").doesNotContain("00004821");
     }
 
     @Test

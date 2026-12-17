@@ -21,18 +21,18 @@ class HmacHasherTest {
     void should_beDeterministicHex64() {
         HmacHasher hasher = new HmacHasher(key(32, 3));
 
-        String hash = hasher.hash("+821029434821");
+        String hash = hasher.hash("+821000004821");
 
         assertThat(hash).hasSize(64).matches("[0-9a-f]{64}");
-        assertThat(hasher.hash("+821029434821")).isEqualTo(hash);
-        assertThat(hasher.hash("+821029434822")).isNotEqualTo(hash);
+        assertThat(hasher.hash("+821000004821")).isEqualTo(hash);
+        assertThat(hasher.hash("+821000004822")).isNotEqualTo(hash);
     }
 
     @Test
     @DisplayName("키가 다르면 같은 값도 해시가 다르다 (키를 섞은 해시)")
     void should_differ_when_keyDiffers() {
-        assertThat(new HmacHasher(key(32, 3)).hash("+821029434821"))
-                .isNotEqualTo(new HmacHasher(key(32, 4)).hash("+821029434821"));
+        assertThat(new HmacHasher(key(32, 3)).hash("+821000004821"))
+                .isNotEqualTo(new HmacHasher(key(32, 4)).hash("+821000004821"));
     }
 
     @Test

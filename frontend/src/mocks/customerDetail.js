@@ -380,7 +380,7 @@ export const followUps = {
       promotional: true,
       saleId: 88231,
       soldAt: '2026-10-15T14:03:00+09:00',
-      dueDate: '2026-12-15',
+      dueDate: daysAgo(-3),
       status: 'OPEN',
       assignee: 'STAFF',
       staffId: 17,

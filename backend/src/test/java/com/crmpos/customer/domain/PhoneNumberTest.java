@@ -13,10 +13,10 @@ class PhoneNumberTest {
 
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource({
-            "010-1234-5678, +821012345678",
-            "01012345678, +821012345678",
-            "'010 1234 5678', +821012345678",
-            "(010)1234.5678, +821012345678",
+            "010-0000-5678, +821000005678",
+            "01000005678, +821000005678",
+            "'010 0000 5678', +821000005678",
+            "(010)0000.5678, +821000005678",
             "02-123-4567, +82212 34567",
     })
     @DisplayName("국내 번호는 앞의 0을 +82로 바꾼다")
@@ -27,8 +27,8 @@ class PhoneNumberTest {
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource({
             "+1 (415) 555-2671, +14155552671",
-            "+81-90-1234-5678, +819012345678",
-            "+82 10 1234 5678, +821012345678",
+            "+81-90-0000-5678, +819000005678",
+            "+82 10 0000 5678, +821000005678",
     })
     @DisplayName("+로 시작하면 + 와 숫자만 남긴다 (국내·외국 모두)")
     void should_keepPlusAndDigits(String raw, String expected) {
@@ -53,11 +53,11 @@ class PhoneNumberTest {
     @Test
     @DisplayName("외국인은 국가번호(+)가 있어야 한다")
     void should_requirePlus_when_foreign() {
-        assertThat(PhoneNumber.normalize("010-1234-5678", Nationality.FOREIGN)).isNull();
+        assertThat(PhoneNumber.normalize("010-0000-5678", Nationality.FOREIGN)).isNull();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "abc", "010-12a4-5678", "+", "+0123456789", "00123456789", "12345678", "010-1234-5678#1"})
+    @ValueSource(strings = {"", "   ", "abc", "010-00a0-5678", "+", "+0123456789", "00123456789", "12345678", "010-0000-5678#1"})
     @DisplayName("비었거나 숫자가 아닌 글자가 섞였거나 국가번호가 0으로 시작하면 거절한다")
     void should_rejectInvalid(String raw) {
         assertThat(PhoneNumber.normalize(raw, Nationality.DOMESTIC)).isNull();
@@ -72,14 +72,14 @@ class PhoneNumberTest {
     @Test
     @DisplayName("뒷자리 4개와 마스킹 표시")
     void should_provideLast4AndMasked() {
-        assertThat(PhoneNumber.last4("+821029434821")).isEqualTo("4821");
+        assertThat(PhoneNumber.last4("+821000004821")).isEqualTo("4821");
         assertThat(PhoneNumber.masked("4821")).isEqualTo("****-4821");
     }
 
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource({
-            "+821029434821, 010-2943-4821",
-            "+82101234567, 010-123-4567",
+            "+821000004821, 010-0000-4821",
+            "+82100004567, 010-000-4567",
             "+82212345678, 02-1234-5678",
             "+8221234567, 02-123-4567",
             "+82311234567, 031-123-4567",

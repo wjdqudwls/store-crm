@@ -50,7 +50,7 @@ class ErrorTestController {
 
     @GetMapping("/test/db-error")
     void dbError() {
-        throw new DataIntegrityViolationException("Duplicate entry '010-2943-4821' for key 'uk_customer_phone'");
+        throw new DataIntegrityViolationException("Duplicate entry '010-0000-4821' for key 'uk_customer_phone'");
     }
 
     @GetMapping("/test/ok")
