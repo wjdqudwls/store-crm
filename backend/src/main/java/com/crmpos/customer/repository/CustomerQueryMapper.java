@@ -13,4 +13,10 @@ public interface CustomerQueryMapper {
             @Param("offset") int offset);
 
     long countByName(@Param("name") String name);
+
+    /** 이름 없이 보는 목록(CUS-01): storeId가 있으면 그 매장 고객만, null(본사)이면 전체. 최근 방문 순, 방문 기록이 없으면 맨 뒤. */
+    List<CustomerListRow> listByStore(@Param("storeId") Long storeId, @Param("limit") int limit,
+            @Param("offset") int offset);
+
+    long countByStore(@Param("storeId") Long storeId);
 }
