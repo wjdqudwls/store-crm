@@ -3,9 +3,11 @@ import { daysAgoLabel } from '@/features/customer/customerDetail'
 import { nextTick, ref } from 'vue'
 import { searchCustomers } from '@/api/customers'
 import GradeBadge from './GradeBadge.vue'
+import CustomerPickerDialog from './CustomerPickerDialog.vue'
 
 /**
  * 고객 찾기 (05 1.3): 이름 입력 → Enter → 목록 → 클릭 또는 ↑↓ Enter.
+ * 이름을 비우고 찾으면 내 매장 고객 목록 팝업 (CUS-01).
  * 결과가 없으면 "새 고객 등록"과 "비회원으로 기록".
  */
 const emit = defineEmits(['select', 'register', 'non-member'])
@@ -18,8 +20,14 @@ const active = ref(0)
 const loading = ref(false)
 const inputRef = ref()
 
+/** 이름 없이 찾으면 내 매장 고객 목록을 팝업으로 보여 준다 (CUS-01) */
+const pickerOpen = ref(false)
+
 async function search() {
-  if (!name.value.trim()) return
+  if (!name.value.trim()) {
+    pickerOpen.value = true
+    return
+  }
   loading.value = true
   const res = await searchCustomers(name.value)
   results.value = res.content
@@ -106,6 +114,8 @@ defineExpose({
         <el-button size="small" @click="(emit('non-member'), reset())">비회원으로 기록</el-button>
       </template>
     </div>
+
+    <CustomerPickerDialog v-model="pickerOpen" @select="choose" />
   </div>
 </template>
 

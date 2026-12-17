@@ -120,11 +120,26 @@ const page = (content) => ({
   totalPages: 1,
 })
 
-/** GET /customers?name= (03 4.3). 목록에는 전체 번호·가족을 넣지 않는다 (NFR-05) */
-export function searchCustomers(name) {
+/** 고객의 등록 매장 (`home_store_id`). 상세의 homeStore가 없으면 강남점(1) */
+const homeStoreIdOf = (c) => customerDetails[c.id]?.homeStore?.id ?? 1
+
+/** 마지막 방문 최근순, 방문이 없는 고객은 맨 뒤 */
+const byLastVisitDesc = (a, b) =>
+  (b.lastVisitAt ?? '').localeCompare(a.lastVisitAt ?? '') || a.id - b.id
+
+/**
+ * GET /customers?name=&page=&size= (03 4.3). 목록에는 전체 번호·가족을 넣지 않는다 (NFR-05).
+ * - 이름이 있으면 이름 일부로 찾는다 (브랜드 공통, 매장 구분 없음).
+ * - 이름이 비면 매장 계정·직원은 자기 매장에 등록된 고객만, 본사는 전체를 마지막 방문 최근순으로 준다 (CUS-01).
+ */
+export function searchCustomers(name, pageNo = 0, size = 20) {
   const q = name.trim()
-  const content = customers
-    .filter((c) => q && c.name.includes(q))
+  const { role, storeId } = me()
+  const found = q
+    ? customers.filter((c) => c.name.includes(q))
+    : customers.filter((c) => role === 'HQ' || homeStoreIdOf(c) === storeId).sort(byLastVisitDesc)
+  const content = found
+    .slice(pageNo * size, (pageNo + 1) * size)
     .map(({ id, name, phoneMasked, grade, lastVisitAt, staffName }) => ({
       id,
       name,
@@ -133,7 +148,13 @@ export function searchCustomers(name) {
       lastVisitAt,
       staffName,
     }))
-  return fakeResponse(page(content))
+  return fakeResponse({
+    content,
+    page: pageNo,
+    size,
+    totalElements: found.length,
+    totalPages: Math.max(1, Math.ceil(found.length / size)),
+  })
 }
 
 const emptyGrade = {
