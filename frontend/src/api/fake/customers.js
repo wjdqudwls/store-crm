@@ -406,9 +406,11 @@ export function deleteNote(noteId) {
 
 /** GET /customers/{id}/follow-ups (OPEN 먼저, 만기일 순) */
 export function getFollowUps(id) {
-  const list = [...(followUps[id] ?? [])].sort(
-    (a, b) => (a.status !== 'OPEN') - (b.status !== 'OPEN') || a.dueDate.localeCompare(b.dueDate),
-  )
+  const list = (followUps[id] ?? [])
+    .map((t) => ({ ...t, kind: t.kind ?? 'SALE' }))
+    .sort(
+      (a, b) => (a.status !== 'OPEN') - (b.status !== 'OPEN') || a.dueDate.localeCompare(b.dueDate),
+    )
   return fakeResponse(page(list))
 }
 
