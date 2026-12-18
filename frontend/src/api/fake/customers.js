@@ -123,9 +123,9 @@ const page = (content) => ({
 /** 고객의 등록 매장 (`home_store_id`). 상세의 homeStore가 없으면 강남점(1) */
 const homeStoreIdOf = (c) => customerDetails[c.id]?.homeStore?.id ?? 1
 
-/** 마지막 방문 최근순, 방문이 없는 고객은 맨 뒤 */
+/** 마지막 방문 최근순, 방문이 없는 고객은 맨 뒤, 같으면 id 큰 순 (서버 정렬과 같게) */
 const byLastVisitDesc = (a, b) =>
-  (b.lastVisitAt ?? '').localeCompare(a.lastVisitAt ?? '') || a.id - b.id
+  (b.lastVisitAt ?? '').localeCompare(a.lastVisitAt ?? '') || b.id - a.id
 
 /**
  * GET /customers?name=&page=&size= (03 4.3). 목록에는 전체 번호·가족을 넣지 않는다 (NFR-05).
@@ -153,7 +153,7 @@ export function searchCustomers(name, pageNo = 0, size = 20) {
     page: pageNo,
     size,
     totalElements: found.length,
-    totalPages: Math.max(1, Math.ceil(found.length / size)),
+    totalPages: Math.ceil(found.length / size), // 0명이면 0쪽 (서버 PageResponse와 같게)
   })
 }
 

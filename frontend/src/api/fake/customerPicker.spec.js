@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSessionStore } from '@/stores/session'
 import { customerDetails } from '@/mocks/customerDetail'
+import { customers } from '@/mocks/data'
 import { createCustomer, searchCustomers } from './customers'
 
 const names = (res) => res.content.map((c) => c.name)
@@ -60,6 +61,41 @@ describe('이름 없이 고객 찾기 (CUS-01, 가짜 API)', () => {
     expect(first.totalPages).toBe(Math.ceil(first.totalElements / 2))
     expect(second.page).toBe(1)
     expect(second.content.map((c) => c.id)).not.toContain(first.content[0].id)
+  })
+
+  it('should_order_by_id_desc_when_last_visit_is_same', async () => {
+    useSessionStore().switchAccount(1)
+    const day = '2026-12-01T10:00:00+09:00'
+    const a = customers.find((c) => c.id === 1024)
+    const b = customers.find((c) => c.id === 1187)
+    const saved = [a.lastVisitAt, b.lastVisitAt]
+    a.lastVisitAt = day
+    b.lastVisitAt = day
+    try {
+      const ids = (await searchCustomers('')).content.map((c) => c.id)
+      expect(ids.indexOf(1187)).toBeLessThan(ids.indexOf(1024)) // 같은 방문일이면 id 큰 쪽이 먼저
+    } finally {
+      ;[a.lastVisitAt, b.lastVisitAt] = saved
+    }
+  })
+
+  it('should_return_zero_pages_when_no_customers', async () => {
+    useSessionStore().switchAccount(2)
+    // 내 매장에 고객이 없으면: 모든 고객을 다른 매장 소속으로 돌려 본다
+    const ids = customers.map((c) => c.id)
+    const saved = ids.map((id) => customerDetails[id])
+    ids.forEach((id) => (customerDetails[id] = { ...customerDetails[id], homeStore: { id: 9 } }))
+    try {
+      const res = await searchCustomers('')
+      expect(res.content).toEqual([])
+      expect(res.totalElements).toBe(0)
+      expect(res.totalPages).toBe(0)
+    } finally {
+      ids.forEach((id, i) => {
+        if (saved[i] === undefined) delete customerDetails[id]
+        else customerDetails[id] = saved[i]
+      })
+    }
   })
 
   it('should_search_by_name_across_stores_when_name_given', async () => {
