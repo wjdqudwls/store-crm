@@ -10,7 +10,7 @@ import { apiMessage } from '@/utils/apiMessage'
 import { currentSubscription, pushSupported, subscribePush, unsubscribePush } from '@/pwa/push'
 
 /**
- * 내 알림 설정 `/me/notifications` (01 CAL-12·13, 직원만).
+ * 내 알림 설정 (설정 화면의 '알림 설정' 탭, 01 CAL-12·13, 직원만). 옛 주소 `/me/notifications`는 이 탭으로 보낸다.
  * 방문 예약·재연락 알림을 언제 받을지, 이 폰에서 푸시 알림을 받을지 고른다.
  * 실서버의 푸시 스위치는 '이 폰' 상태다: 계정에 구독이 있고(`push`) 이 브라우저도 구독한 경우에만 켜짐.
  * 데모는 브라우저 알림 권한과 시험 알림만 한다.
@@ -97,14 +97,10 @@ const timingOptions = Object.entries(timingLabels)
 </script>
 
 <template>
-  <div class="page page--narrow">
-    <header class="page__head">
-      <h1 class="page__title">알림 설정</h1>
-    </header>
-
+  <div>
     <LoadError :error="error" :busy="retrying" @retry="load" />
 
-    <div v-if="loaded" class="card">
+    <div v-if="loaded">
       <div class="ftable ftable--2">
         <div class="ft-caption">방문 예약 · 다시 연락 알림</div>
         <div class="ft-label">알림 시점</div>

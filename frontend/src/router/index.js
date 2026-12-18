@@ -16,8 +16,6 @@ import ProductFormView from '@/views/ProductFormView.vue'
 import StoresView from '@/views/StoresView.vue'
 import StoreDetailView from '@/views/StoreDetailView.vue'
 import SettingsView from '@/views/SettingsView.vue'
-import PasswordView from '@/views/PasswordView.vue'
-import NotifySettingsView from '@/views/NotifySettingsView.vue'
 import KioskView from '@/views/KioskView.vue'
 import JoinView from '@/views/JoinView.vue'
 import LoginView from '@/views/LoginView.vue'
@@ -81,9 +79,14 @@ const router = createRouter({
           component: StoreDetailView,
           meta: { title: '매장 상세', allowedAs: [s.stores.path] },
         },
-        { ...page(s.gradeView, SettingsView), meta: { title: '기준·설정' } },
-        page(s.password, PasswordView),
-        page(s.notifySettings, NotifySettingsView),
+        page(s.settings, SettingsView),
+        // 옛 주소는 그대로 열리고 설정 화면의 탭으로 간다 (북마크·옛 링크)
+        { path: '/settings/grade', redirect: (to) => ({ path: s.settings.path, query: to.query }) },
+        { path: '/me/password', redirect: { path: s.settings.path, query: { tab: 'account' } } },
+        {
+          path: '/me/notifications',
+          redirect: { path: s.settings.path, query: { tab: 'notify' } },
+        },
         { path: '/more', component: MoreView, meta: { title: '더보기' } },
       ],
     },
